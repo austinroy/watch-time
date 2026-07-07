@@ -16,6 +16,7 @@
     "@fastify/rate-limit": "^10.3.0",
     "@watch-time/config": "workspace:*",
     "@watch-time/contracts": "workspace:*",
+    "@watch-time/database": "workspace:*",
     "fastify": "^5.4.0",
     "zod": "^3.25.76"
   },

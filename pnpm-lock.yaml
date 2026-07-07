@@ -38,6 +38,9 @@ importers:
       '@watch-time/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@watch-time/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       fastify:
         specifier: ^5.4.0
         version: 5.10.0

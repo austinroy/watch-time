@@ -17,6 +17,7 @@ export default function Home() {
         </p>
         <div className="actions">
           <Link to="/dashboard">Open dashboard</Link>
+          <Link to="/register">Register</Link>
           <Link to="/import">Import</Link>
         </div>
       </section>
