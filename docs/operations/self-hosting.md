@@ -8,6 +8,7 @@ docker compose up -d
 ```
 
 Configuration is validated at startup. See `docs/configuration/environment.md` for every required variable and production-specific secret checks.
+Database migrations run through the one-shot `migrate` service before API and worker startup. See `docs/operations/migrations.md` for manual migration commands.
 
 Persistent data lives in:
 

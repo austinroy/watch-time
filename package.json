@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "turbo run build",
+    "db:migrate": "pnpm --filter @watch-time/database migrate",
     "dev": "turbo run dev --parallel",
     "lint": "turbo run lint",
     "test": "turbo run test",

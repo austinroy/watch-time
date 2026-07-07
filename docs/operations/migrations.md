@@ -23,4 +23,23 @@ It creates the initial identity and media-tracking foundation:
 - watchlist entries;
 - ratings.
 
-Migration execution is not automated yet. Before public self-hosting, add a guarded one-shot migration command so multiple API or worker replicas cannot race schema changes.
+Run migrations locally with:
+
+```bash
+pnpm db:migrate
+```
+
+or directly through the package:
+
+```bash
+pnpm --filter @watch-time/database migrate
+```
+
+Docker Compose includes a one-shot `migrate` service. The API and worker wait for that service to complete successfully before starting:
+
+```bash
+docker compose up migrate
+docker compose up -d
+```
+
+The runner records applied files in `schema_migrations` and skips migrations that have already run.
