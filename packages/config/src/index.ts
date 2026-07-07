@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { z } from "zod";
 
 const appEnvSchema = z.enum(["development", "test", "production"]);
@@ -56,11 +58,11 @@ export type WorkerConfig = Pick<
 export type WebConfig = Pick<AppConfig, "APP_ENV" | "APP_URL" | "API_URL">;
 
 export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
-  return validateConfig(env);
+  return validateConfig(withEnvFiles(env));
 }
 
 export function loadWorkerConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
-  const config = validateConfig(env);
+  const config = validateConfig(withEnvFiles(env));
 
   return {
     APP_ENV: config.APP_ENV,
@@ -77,7 +79,7 @@ export function loadWorkerConfig(env: NodeJS.ProcessEnv = process.env): WorkerCo
 }
 
 export function loadWebConfig(env: NodeJS.ProcessEnv = process.env): WebConfig {
-  const config = validateConfig(env);
+  const config = validateConfig(withEnvFiles(env));
 
   return {
     APP_ENV: config.APP_ENV,
@@ -117,6 +119,25 @@ export function validateConfig(env: NodeJS.ProcessEnv = process.env): AppConfig 
   return config;
 }
 
+export function withEnvFiles(
+  env: NodeJS.ProcessEnv = process.env,
+  options: { cwd?: string } = {}
+): NodeJS.ProcessEnv {
+  const cwd = options.cwd ?? process.cwd();
+  const appEnv = env.APP_ENV ?? "development";
+  const files = [".env", `.env.${appEnv}`, ".env.local", `.env.${appEnv}.local`];
+  const loaded: Record<string, string> = {};
+
+  for (const file of files) {
+    Object.assign(loaded, readEnvFile(path.join(cwd, file)));
+  }
+
+  return {
+    ...loaded,
+    ...env
+  };
+}
+
 export class ConfigError extends Error {
   constructor(message: string) {
     super(message);
@@ -133,4 +154,36 @@ function formatZodError(error: z.ZodError): string {
     .join("; ");
 
   return `Invalid environment configuration: ${details}.`;
+}
+
+function readEnvFile(filePath: string): Record<string, string> {
+  if (!existsSync(filePath)) return {};
+
+  const contents = readFileSync(filePath, "utf8");
+  const entries: Record<string, string> = {};
+
+  for (const rawLine of contents.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+
+    const equalsIndex = line.indexOf("=");
+    if (equalsIndex === -1) continue;
+
+    const key = line.slice(0, equalsIndex).trim();
+    const value = line.slice(equalsIndex + 1).trim();
+    entries[key] = unquote(value);
+  }
+
+  return entries;
+}
+
+function unquote(value: string): string {
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    return value.slice(1, -1);
+  }
+
+  return value;
 }

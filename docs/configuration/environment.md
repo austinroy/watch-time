@@ -2,6 +2,8 @@
 
 Watch Time validates configuration at process startup through `@watch-time/config`.
 
+The config loader reads `.env`, `.env.<APP_ENV>`, `.env.local`, and `.env.<APP_ENV>.local` from the current working directory before validating. Real environment variables still win over file values.
+
 Invalid or missing required values throw a `ConfigError` before the API, worker, or server-rendered web loader continues. Production also rejects placeholder secrets containing `change-me`.
 
 ## Example Files
