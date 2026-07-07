@@ -7,6 +7,8 @@ cp .env.example .env
 docker compose up -d
 ```
 
+Configuration is validated at startup. See `docs/configuration/environment.md` for every required variable and production-specific secret checks.
+
 Persistent data lives in:
 
 - `postgres_data`: PostgreSQL data.

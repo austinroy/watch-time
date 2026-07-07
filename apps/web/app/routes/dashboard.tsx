@@ -1,8 +1,10 @@
 import { createApiClient } from "@watch-time/api-client";
+import { loadWebConfig } from "@watch-time/config";
 
 export async function loader() {
+  const config = loadWebConfig();
   const api = createApiClient({
-    baseUrl: process.env.API_URL ?? "http://localhost:4000"
+    baseUrl: config.API_URL
   });
 
   return api.me.profile();

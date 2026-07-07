@@ -30,6 +30,8 @@ cp .env.example .env
 docker compose up -d
 ```
 
+Environment variables are validated at startup. See [Environment Configuration](docs/configuration/environment.md) for required values and production notes.
+
 ## First Vertical Slice
 
 The first implementation target is:

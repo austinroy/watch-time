@@ -5,6 +5,7 @@ RUN corepack enable
 FROM base AS deps
 COPY package.json pnpm-workspace.yaml turbo.json tsconfig.base.json ./
 COPY apps/worker/package.json apps/worker/package.json
+COPY packages/config/package.json packages/config/package.json
 COPY packages/importer-core/package.json packages/importer-core/package.json
 COPY packages/domain/package.json packages/domain/package.json
 RUN pnpm install --frozen-lockfile=false

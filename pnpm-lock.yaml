@@ -32,6 +32,9 @@ importers:
       '@fastify/rate-limit':
         specifier: ^10.3.0
         version: 10.3.0
+      '@watch-time/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@watch-time/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -57,6 +60,9 @@ importers:
       '@watch-time/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@watch-time/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@watch-time/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -88,6 +94,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@watch-time/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@watch-time/importer-core':
         specifier: workspace:*
         version: link:../../packages/importer-core
@@ -101,6 +110,12 @@ importers:
       '@watch-time/contracts':
         specifier: workspace:*
         version: link:../contracts
+
+  packages/config:
+    dependencies:
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
 
   packages/contracts:
     dependencies:

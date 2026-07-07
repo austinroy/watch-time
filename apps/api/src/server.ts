@@ -1,7 +1,7 @@
+import { loadApiConfig } from "@watch-time/config";
 import { buildApp } from "./app.js";
 
-const port = Number(process.env.PORT ?? 4000);
-const host = process.env.HOST ?? "0.0.0.0";
-const app = buildApp();
+const config = loadApiConfig();
+const app = buildApp(config);
 
-await app.listen({ port, host });
+await app.listen({ port: config.PORT, host: config.HOST });
