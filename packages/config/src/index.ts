@@ -11,7 +11,6 @@ const DEVELOPMENT_DEFAULTS = {
 } as const;
 
 const appEnvSchema = z.enum(["development", "test", "production"]);
-const appModeSchema = z.enum(["single_user", "multi_user"]);
 const logLevelSchema = z.enum(["trace", "debug", "info", "warn", "error", "fatal"]);
 const storageDriverSchema = z.enum(["local", "s3"]);
 const rawRetentionSchema = z
@@ -31,7 +30,6 @@ const runtimeSchema = z.object({
 });
 
 const apiSchema = runtimeSchema.extend({
-  APP_MODE: appModeSchema.default("multi_user"),
   APP_URL: z.string().url(),
   DATABASE_URL: z.string().url(),
   SESSION_SECRET: z.string().min(32),

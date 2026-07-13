@@ -66,7 +66,7 @@ start. Open the proxied application at `http://localhost:8080`, or access the
 web and API services directly at `http://localhost:3000` and
 `http://localhost:4000`.
 
-No `.env` file is required for local development. Copy an example only when you need overrides. Environment variables are validated per service at startup. See [Environment Configuration](docs/configuration/environment.md) for defaults, production requirements, secret generation, and single-user mode instructions. See [Migrations](docs/operations/migrations.md) and [Self-Hosting](docs/operations/self-hosting.md) for operational commands.
+No `.env` file is required for local development. Copy an example only when you need overrides. Environment variables are validated per service at startup. See [Environment Configuration](docs/configuration/environment.md) for defaults, production requirements, secret generation, and guest-mode behavior. See [Migrations](docs/operations/migrations.md) and [Self-Hosting](docs/operations/self-hosting.md) for operational commands.
 
 ## First Vertical Slice
 

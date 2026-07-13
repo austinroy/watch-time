@@ -5,9 +5,11 @@ import { Logo } from "./Logo.js";
 export function DashboardLayout({
   children,
   displayName,
+  isAuthenticated,
 }: {
   children: React.ReactNode;
   displayName: string;
+  isAuthenticated: boolean;
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -26,7 +28,7 @@ export function DashboardLayout({
         </div>
 
         <div className="sidebar-cta">
-          <button onClick={() => alert("Search to add content is coming soon!")}>
+          <button type="button" onClick={() => alert("Search to add content is coming soon!")}>
             <span className="material-symbols-outlined">add</span>
             <span>Add Content</span>
           </button>
@@ -64,18 +66,25 @@ export function DashboardLayout({
             <span className="material-symbols-outlined">description</span>
             <span>Docs</span>
           </NavLink>
-          <Form method="post" action="/dashboard" style={{ margin: 0 }}>
-            <button type="submit" className="sidebar-link" style={{ background: "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}>
-              <span className="material-symbols-outlined" style={{ color: "var(--color-status-error)" }}>logout</span>
-              <span style={{ color: "var(--color-status-error)" }}>Logout</span>
-            </button>
-          </Form>
+          {isAuthenticated ? (
+            <Form method="post" action="/dashboard" style={{ margin: 0 }}>
+              <button type="submit" className="sidebar-link" style={{ background: "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}>
+                <span className="material-symbols-outlined" style={{ color: "var(--color-status-error)" }}>logout</span>
+                <span style={{ color: "var(--color-status-error)" }}>Logout</span>
+              </button>
+            </Form>
+          ) : (
+            <Link to="/login" className="sidebar-link">
+              <span className="material-symbols-outlined">login</span>
+              <span>Sign in</span>
+            </Link>
+          )}
         </div>
       </nav>
 
       {/* TopNavBar */}
       <header className="top-header">
-        <button className="mobile-menu-trigger" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+        <button type="button" className="mobile-menu-trigger" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
           <span className="material-symbols-outlined">menu</span>
         </button>
 
@@ -90,14 +99,14 @@ export function DashboardLayout({
         </div>
 
         <div className="header-actions">
-          <button className="action-icon-btn" title="Sync status">
+          <button type="button" className="action-icon-btn" title="Sync status">
             <span className="material-symbols-outlined">sync</span>
           </button>
-          <button className="action-icon-btn" title="Notifications">
+          <button type="button" className="action-icon-btn" title="Notifications">
             <span className="material-symbols-outlined">notifications</span>
             <span className="badge-dot"></span>
           </button>
-          <div className="user-avatar-container" title={`Logged in as ${displayName}`}>
+          <div className="user-avatar-container" title={isAuthenticated ? `Logged in as ${displayName}` : "Local guest profile"}>
             <img
               src="https://lh3.googleusercontent.com/aida-public/AB6AXuCMjTiE7hXYaEVxlf9TqXKmlDZ7ZYH5DWjq3Yr8vtlyWe9grZYHt7T6joL74n_6ItzoYVo1QxA8uZXmdxAX3YTB5t9LCwx0k8n6cIA75EUdF1Lm2RgQeNBK1XecwBv3CooosUGE-rnoNfuCdBJjKIzlR1iVeI4ZW59n90ceiV2yjWfHc4pvGwdm0FMDkzywTOY1j-TbbOdWK4l-oTxFL-2ZaQtsMKqlx1eSgMHIhsq3m1J7sXZl54Oc9lK3cVgo6bc8JVPdfDth8Jl_"
               alt="User Settings Avatar"

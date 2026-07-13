@@ -21,7 +21,6 @@ services:
       dockerfile: infra/docker/api.Dockerfile
     environment:
       APP_ENV: ${APP_ENV:-development}
-      APP_MODE: ${APP_MODE:-multi_user}
       APP_URL: ${APP_URL:-http://localhost:3000}
       DATABASE_URL: ${DATABASE_URL:-postgresql://watch_time:watch_time@postgres:5432/watch_time}
       SESSION_SECRET: ${SESSION_SECRET:-development-session-secret-not-for-production}

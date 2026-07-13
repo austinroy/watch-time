@@ -25,7 +25,6 @@ The built-in development defaults are:
 | Variable | Default |
 |---|---|
 | `APP_ENV` | `development` |
-| `APP_MODE` | `multi_user` |
 | `APP_URL` | `http://localhost:3000` |
 | `API_URL` | `http://localhost:4000` |
 | `DATABASE_URL` | `postgresql://watch_time:watch_time@localhost:5432/watch_time` |
@@ -41,7 +40,7 @@ in production.
 
 Docker Compose supplies its internal `api` and `postgres` hostnames directly,
 so it also starts without an `.env` file. Copy `.env.example` only for Compose
-overrides such as `APP_MODE`, `TMDB_API_TOKEN`, or `LOG_LEVEL`.
+overrides such as `TMDB_API_TOKEN` or `LOG_LEVEL`.
 
 ## Production Requirements
 
@@ -74,7 +73,6 @@ containing `change-me`. Keep `.env` out of version control.
 
 | Variable | Default | Notes |
 |---|---|---|
-| `APP_MODE` | `multi_user` | `single_user` bypasses login with the default local profile. |
 | `TMDB_API_TOKEN` | empty | Required when TMDb metadata integration is enabled. |
 | `IMPORT_MAX_COMPRESSED_BYTES` | `104857600` | Compressed upload limit. |
 | `IMPORT_MAX_UNCOMPRESSED_BYTES` | `1073741824` | Extracted archive limit. |

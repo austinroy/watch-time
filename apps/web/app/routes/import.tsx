@@ -1,7 +1,9 @@
 import { ApiRequestError, createApiClient } from "@watch-time/api-client";
 import { loadWebConfig } from "@watch-time/config";
-import { redirect, useLoaderData } from "react-router";
+import { useLoaderData } from "react-router";
+import { useEffect, useState } from "react";
 import { DashboardLayout } from "../components/DashboardLayout.js";
+import { defaultGuestData, readGuestData } from "../lib/guest-storage.js";
 
 export async function loader({ request }: { request: Request }) {
   const config = loadWebConfig();
@@ -11,10 +13,10 @@ export async function loader({ request }: { request: Request }) {
   });
 
   try {
-    return await api.me.profile();
+    return { authenticated: true as const, user: await api.me.profile() };
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 401) {
-      throw redirect("/login");
+      return { authenticated: false as const, user: null };
     }
     throw error;
   }
@@ -22,9 +24,17 @@ export async function loader({ request }: { request: Request }) {
 
 export default function Import() {
   const loaderData = useLoaderData<typeof loader>();
+  const [guestData, setGuestData] = useState(defaultGuestData);
+
+  useEffect(() => {
+    if (!loaderData.authenticated) setGuestData(readGuestData(window.localStorage));
+  }, [loaderData.authenticated]);
 
   return (
-    <DashboardLayout displayName={loaderData.displayName}>
+    <DashboardLayout
+      displayName={loaderData.user?.displayName ?? guestData.displayName}
+      isAuthenticated={loaderData.authenticated}
+    >
       {/* Header Area */}
       <section className="page-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "16px", marginBottom: "32px" }}>
         <div>
@@ -34,10 +44,10 @@ export default function Import() {
           </p>
         </div>
         <div style={{ display: "flex", gap: "12px" }}>
-          <button className="toolbar-btn" style={{ border: "1px solid var(--color-outline-variant)" }} onClick={() => alert("Cancelled import")}>
+          <button type="button" className="toolbar-btn" style={{ border: "1px solid var(--color-outline-variant)" }} onClick={() => alert("Cancelled import")}>
             Cancel
           </button>
-          <button className="toolbar-btn" style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)", opacity: 0.5, cursor: "not-allowed" }} disabled>
+          <button type="button" className="toolbar-btn" style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)", opacity: 0.5, cursor: "not-allowed" }} disabled>
             <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>check_circle</span>
             <span>Commit Import</span>
           </button>
@@ -66,7 +76,7 @@ export default function Import() {
             </div>
             <h3>Upload GDPR Archive</h3>
             <p>Drag and drop your TV Time .zip file here, or click to browse.</p>
-            <button>Select File</button>
+            <button type="button">Select File</button>
           </div>
 
           {/* Status Card */}
@@ -152,9 +162,9 @@ export default function Import() {
                 </div>
               </div>
               <div className="resolve-actions">
-                <button className="skip" onClick={() => alert("Skipped")}>Skip</button>
-                <button className="alternative" onClick={() => alert("Search alternative matches")}>Alternative</button>
-                <button className="accept" onClick={() => alert("Match accepted!")}>Accept Match</button>
+                <button type="button" className="skip" onClick={() => alert("Skipped")}>Skip</button>
+                <button type="button" className="alternative" onClick={() => alert("Search alternative matches")}>Alternative</button>
+                <button type="button" className="accept" onClick={() => alert("Match accepted!")}>Accept Match</button>
               </div>
             </div>
 
@@ -184,9 +194,9 @@ export default function Import() {
                 </div>
               </div>
               <div className="resolve-actions">
-                <button className="skip" onClick={() => alert("Skipped")}>Skip</button>
-                <button className="alternative" onClick={() => alert("Search alternative matches")}>Alternative</button>
-                <button className="accept" onClick={() => alert("Match accepted!")}>Accept Match</button>
+                <button type="button" className="skip" onClick={() => alert("Skipped")}>Skip</button>
+                <button type="button" className="alternative" onClick={() => alert("Search alternative matches")}>Alternative</button>
+                <button type="button" className="accept" onClick={() => alert("Match accepted!")}>Accept Match</button>
               </div>
             </div>
           </div>

@@ -148,30 +148,6 @@ async function requireCurrentUser(
   request: FastifyRequest,
   reply: FastifyReply
 ) {
-  if (config.APP_MODE === "single_user") {
-    let defaultUser = await database.users.findByEmail("default@watchtime.local");
-    if (!defaultUser) {
-      defaultUser = await database.users.create({
-        id: "00000000-0000-0000-0000-000000000000",
-        email: "default@watchtime.local",
-        username: "default",
-        displayName: "Default User",
-        passwordHash: "single_user_mode"
-      }) as UserRecord;
-    }
-    return {
-      sessionId: "single-user-session",
-      user: {
-        id: defaultUser.id,
-        email: defaultUser.email,
-        username: defaultUser.username,
-        displayName: defaultUser.displayName,
-        role: defaultUser.role,
-        status: defaultUser.status
-      }
-    };
-  }
-
   const token = readSessionToken(request);
 
   if (!token) {
