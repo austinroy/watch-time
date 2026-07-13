@@ -1,6 +1,7 @@
 import { ApiRequestError, createApiClient } from "@watch-time/api-client";
 import { loadWebConfig } from "@watch-time/config";
 import { Form, Link, redirect, useActionData } from "react-router";
+import { Logo } from "../components/Logo.js";
 
 export async function loader({ request }: { request: Request }) {
   const config = loadWebConfig();
@@ -48,23 +49,33 @@ export default function Login() {
   const actionData = useActionData<typeof action>();
 
   return (
-    <main className="shell">
-      <h1>Login</h1>
-      <Form className="auth-form" method="post">
-        <label>
-          Email
-          <input autoComplete="email" name="email" required type="email" />
-        </label>
-        <label>
-          Password
-          <input autoComplete="current-password" name="password" required type="password" />
-        </label>
-        {actionData?.error ? <p className="form-error">{actionData.error}</p> : null}
-        <button type="submit">Log in</button>
-      </Form>
-      <p>
-        New here? <Link to="/register">Create an account</Link>.
-      </p>
+    <main className="auth-page-container">
+      <div style={{ width: "100%", maxWidth: "400px" }}>
+        <div className="auth-header">
+          <Logo className="auth-logo" />
+          <h1 style={{ fontSize: "28px", fontWeight: 700, margin: "8px 0 0 0" }}>Welcome Back</h1>
+          <p style={{ fontSize: "14px", color: "var(--color-on-surface-variant)", margin: "4px 0 0 0" }}>
+            Log in to continue tracking your collection
+          </p>
+        </div>
+
+        <Form className="auth-form" method="post" style={{ marginTop: 0 }}>
+          <label>
+            Email
+            <input autoComplete="email" name="email" required type="email" placeholder="you@example.com" />
+          </label>
+          <label>
+            Password
+            <input autoComplete="current-password" name="password" required type="password" placeholder="••••••••" />
+          </label>
+          {actionData?.error ? <p className="form-error">{actionData.error}</p> : null}
+          <button type="submit" style={{ width: "100%", marginTop: "8px" }}>Log In</button>
+        </Form>
+
+        <p style={{ textAlign: "center", fontSize: "14px", color: "var(--color-on-surface-variant)" }}>
+          New here? <Link to="/register" style={{ fontWeight: 600 }}>Create an account</Link>
+        </p>
+      </div>
     </main>
   );
 }

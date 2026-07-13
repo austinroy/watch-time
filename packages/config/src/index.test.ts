@@ -1,68 +1,91 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ConfigError, loadApiConfig, withEnvFiles } from "./index.js";
+import {
+  ConfigError,
+  loadApiConfig,
+  loadDatabaseConfig,
+  loadWebConfig,
+  loadWorkerConfig,
+  withEnvFiles
+} from "./index.js";
 
-const validEnv = {
-  APP_ENV: "development",
-  APP_MODE: "multi_user",
-  APP_URL: "http://localhost:3000",
-  API_URL: "http://localhost:4000",
-  DATABASE_URL: "postgresql://watch_time:watch_time@localhost:5432/watch_time",
-  SESSION_SECRET: "dev-session-secret-at-least-32-chars",
-  API_TOKEN_SIGNING_KEY: "dev-token-signing-key-at-least-32",
-  IMPORT_MAX_COMPRESSED_BYTES: "104857600",
-  IMPORT_MAX_UNCOMPRESSED_BYTES: "1073741824",
-  IMPORT_MAX_FILE_COUNT: "1000",
-  IMPORT_RAW_RETENTION: "delete_after_success",
-  STORAGE_DRIVER: "local",
-  STORAGE_LOCAL_PATH: "/tmp/watch-time/uploads",
-  WORKER_CONCURRENCY: "4",
-  LOG_LEVEL: "info"
+const productionApiEnv = {
+  APP_ENV: "production",
+  APP_URL: "https://watch.example.com",
+  DATABASE_URL: "postgresql://watch_time:secret@database:5432/watch_time",
+  SESSION_SECRET: "production-session-secret-at-least-32-chars",
+  API_TOKEN_SIGNING_KEY: "production-token-signing-key-at-least-32"
 };
 
 describe("config validation", () => {
-  it("loads typed config from environment variables", () => {
-    const config = loadApiConfig(validEnv);
-
-    expect(config.APP_ENV).toBe("development");
-    expect(config.WORKER_CONCURRENCY).toBe(4);
-    expect(config.IMPORT_MAX_FILE_COUNT).toBe(1000);
+  it("uses safe defaults for local development", () => {
+    expect(loadApiConfig({}).DATABASE_URL).toContain("localhost:5432");
+    expect(loadWebConfig({}).API_URL).toBe("http://localhost:4000");
+    expect(loadWorkerConfig({}).STORAGE_LOCAL_PATH).toBe("/tmp/watch-time/uploads");
+    expect(loadDatabaseConfig({}).DATABASE_URL).toContain("localhost:5432");
   });
 
-  it("fails when required values are missing", () => {
-    expect(() => loadApiConfig({})).toThrow(ConfigError);
+  it("validates only the variables required by each service", () => {
+    expect(
+      loadWebConfig({
+        APP_ENV: "production",
+        APP_URL: "https://watch.example.com",
+        API_URL: "https://api.watch.example.com"
+      }).API_URL
+    ).toBe("https://api.watch.example.com");
+
+    expect(
+      loadWorkerConfig({
+        APP_ENV: "production",
+        DATABASE_URL: "postgresql://watch_time:secret@database:5432/watch_time"
+      }).WORKER_CONCURRENCY
+    ).toBe(4);
   });
 
-  it("rejects placeholder secrets in production", () => {
+  it("requires explicit production API values", () => {
     expect(() =>
       loadApiConfig({
-        ...validEnv,
         APP_ENV: "production",
-        SESSION_SECRET: "change-me-in-production-and-long-enough",
-        API_TOKEN_SIGNING_KEY: "change-me-in-production-and-long-enough"
+        APP_URL: "",
+        DATABASE_URL: "",
+        SESSION_SECRET: "",
+        API_TOKEN_SIGNING_KEY: ""
+      })
+    ).toThrow(ConfigError);
+    expect(() => loadApiConfig(productionApiEnv)).not.toThrow();
+  });
+
+  it("rejects development and placeholder secrets in production", () => {
+    expect(() =>
+      loadApiConfig({
+        ...productionApiEnv,
+        SESSION_SECRET: "development-session-secret-not-for-production"
+      })
+    ).toThrow(/placeholder secret/);
+
+    expect(() =>
+      loadApiConfig({
+        ...productionApiEnv,
+        API_TOKEN_SIGNING_KEY: "replace-with-at-least-32-random-characters"
       })
     ).toThrow(/placeholder secret/);
   });
 
-  it("loads values from local env files without overriding explicit environment values", () => {
+  it("loads root env files without overriding explicit environment values", () => {
     const cwd = mkdtempSync(path.join(tmpdir(), "watch-time-config-"));
+    const packageCwd = path.join(cwd, "packages", "config");
+    mkdirSync(packageCwd, { recursive: true });
+    writeFileSync(path.join(cwd, "package.json"), JSON.stringify({ name: "watch-time" }));
     writeFileSync(
       path.join(cwd, ".env"),
-      [
-        "APP_URL=http://localhost:3000",
-        "API_URL=http://localhost:4000",
-        "DATABASE_URL=postgresql://watch_time:watch_time@localhost:5432/watch_time",
-        "SESSION_SECRET=file-session-secret-at-least-32-chars",
-        "API_TOKEN_SIGNING_KEY=file-token-signing-key-at-least-32",
-        "LOG_LEVEL=debug"
-      ].join("\n")
+      ["APP_URL=http://localhost:3001", "API_URL=http://localhost:4001", "LOG_LEVEL=debug"].join("\n")
     );
 
-    const env = withEnvFiles({ LOG_LEVEL: "info" }, { cwd });
+    const env = withEnvFiles({ LOG_LEVEL: "info" }, { cwd: packageCwd });
 
-    expect(env.APP_URL).toBe("http://localhost:3000");
+    expect(env.APP_URL).toBe("http://localhost:3001");
     expect(env.LOG_LEVEL).toBe("info");
   });
 });

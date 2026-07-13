@@ -23,18 +23,16 @@ It creates the initial identity and media-tracking foundation:
 - watchlist entries;
 - ratings.
 
-For local development, start PostgreSQL and export the host-oriented database
-URL before running the migration command. The application config loader reads
-`.env`, but the standalone migration and seed scripts read `DATABASE_URL`
-directly from the process environment:
+The migration and seed commands use the shared config loader, including local
+defaults and `.env` files. For local development:
 
 ```bash
 docker compose up -d postgres
-set -a
-source .env
-set +a
 pnpm db:migrate
 ```
+
+Override `DATABASE_URL` only when PostgreSQL is not using the standard local
+connection.
 
 or directly through the package:
 

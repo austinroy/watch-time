@@ -1,74 +1,90 @@
 # Environment Configuration
 
-Watch Time validates configuration at process startup through `@watch-time/config`.
+Watch Time validates configuration per service through `@watch-time/config`.
+The API, web server, worker, and database commands each validate only the values
+they consume.
 
-The config loader reads `.env`, `.env.<APP_ENV>`, `.env.local`, and `.env.<APP_ENV>.local` from the current working directory before validating. Real environment variables still win over file values.
+The loader reads `.env`, `.env.<APP_ENV>`, `.env.local`, and
+`.env.<APP_ENV>.local` from the repository root. Real environment variables win
+over file values.
 
-Invalid or missing required values throw a `ConfigError` before the API, worker, or server-rendered web loader continues. Production also rejects placeholder secrets containing `change-me`.
+## Local Development
 
-## Example Files
+No `.env` file is required for the standard local setup. Development defaults
+provide the local URLs, PostgreSQL connection, signing keys, storage path, and
+runtime settings.
 
-- `.env.example`: Docker Compose-oriented local defaults. It uses `API_URL=http://api:4000` for server-to-server requests inside Compose.
-- `.env.development.example`: local development outside containers.
-- `.env.production.example`: production shape with placeholder values to replace.
-
-Copy exactly one template to `.env` before starting the application:
+Copy `.env.development.example` to `.env` only to override optional settings:
 
 ```bash
-# Applications running on the host
 cp .env.development.example .env
-
-# Complete stack running in Docker Compose
-cp .env.example .env
 ```
 
-Do not use the Compose template for host development: the `postgres` and `api`
-hostnames resolve on the Compose network only. Keep `.env` out of version
-control; it may contain database credentials and signing secrets.
+The built-in development defaults are:
 
-For production, replace both secret placeholders with independent random
-values. One way to generate each value is:
+| Variable | Default |
+|---|---|
+| `APP_ENV` | `development` |
+| `APP_MODE` | `multi_user` |
+| `APP_URL` | `http://localhost:3000` |
+| `API_URL` | `http://localhost:4000` |
+| `DATABASE_URL` | `postgresql://watch_time:watch_time@localhost:5432/watch_time` |
+| `HOST` | `0.0.0.0` |
+| `PORT` | `4000` |
+| `STORAGE_DRIVER` | `local` |
+| `STORAGE_LOCAL_PATH` | `/tmp/watch-time/uploads` |
+| `WORKER_CONCURRENCY` | `4` |
+| `LOG_LEVEL` | `info` |
+
+Development signing keys are intentionally predictable and must never be used
+in production.
+
+Docker Compose supplies its internal `api` and `postgres` hostnames directly,
+so it also starts without an `.env` file. Copy `.env.example` only for Compose
+overrides such as `APP_MODE`, `TMDB_API_TOKEN`, or `LOG_LEVEL`.
+
+## Production Requirements
+
+Start from the production template:
+
+```bash
+cp .env.production.example .env
+```
+
+Production requires these explicit values:
+
+| Variable | Used by | Source |
+|---|---|---|
+| `APP_URL` | API, web | Public web origin. |
+| `API_URL` | web | API URL reachable by the web server. |
+| `DATABASE_URL` | API, worker, database commands | PostgreSQL provider or deployment credentials. |
+| `SESSION_SECRET` | API | Independent random value of at least 32 characters. |
+| `API_TOKEN_SIGNING_KEY` | API | A second independent random value of at least 32 characters. |
+
+Generate each secret separately:
 
 ```bash
 openssl rand -base64 48
 ```
 
-After changing configuration, restart the affected application or Compose
-service. Environment files are loaded from the current working directory, so
-run pnpm commands from the repository root.
+Production rejects missing values, known development keys, and secrets
+containing `change-me`. Keep `.env` out of version control.
 
-## Required Variables
-
-| Variable | Required | Example | Notes |
-|---|---:|---|---|
-| `APP_ENV` | yes | `development` | `development`, `test`, or `production`. |
-| `APP_MODE` | yes | `multi_user` | `single_user` or `multi_user`. If `single_user` is active, the system automatically authenticates requests under a default user profile (`default@watchtime.local`) and redirects visitors away from auth pages to the dashboard. |
-| `APP_URL` | yes | `http://localhost:3000` | Public web origin. |
-| `API_URL` | yes | `http://localhost:4000` | URL used by web/server clients to reach the API. |
-| `DATABASE_URL` | yes | `postgresql://...` | PostgreSQL connection string. |
-| `SESSION_SECRET` | yes | 32+ random chars | Rejected in production if it contains `change-me`. |
-| `API_TOKEN_SIGNING_KEY` | yes | 32+ random chars | Rejected in production if it contains `change-me`. |
-| `STORAGE_DRIVER` | yes | `local` | `local` or `s3`; S3 support is reserved for a later adapter. |
-| `STORAGE_LOCAL_PATH` | yes for local | `/data/uploads` | Required when `STORAGE_DRIVER=local`. |
-
-## Optional Variables With Defaults
+## Optional Variables
 
 | Variable | Default | Notes |
 |---|---|---|
-| `HOST` | `0.0.0.0` | API bind host. |
-| `PORT` | `4000` | API bind port. |
-| `TMDB_API_TOKEN` | empty | Required once metadata search is implemented. |
-| `IMPORT_MAX_COMPRESSED_BYTES` | `104857600` | Upload archive compressed-size limit. |
+| `APP_MODE` | `multi_user` | `single_user` bypasses login with the default local profile. |
+| `TMDB_API_TOKEN` | empty | Required when TMDb metadata integration is enabled. |
+| `IMPORT_MAX_COMPRESSED_BYTES` | `104857600` | Compressed upload limit. |
 | `IMPORT_MAX_UNCOMPRESSED_BYTES` | `1073741824` | Extracted archive limit. |
 | `IMPORT_MAX_FILE_COUNT` | `1000` | Maximum archive entry count. |
-| `IMPORT_RAW_RETENTION` | `delete_after_success` | Also supports `retain_forever` and `retain_days:<n>`. |
-| `WORKER_CONCURRENCY` | `4` | Background worker concurrency. |
+| `IMPORT_RAW_RETENTION` | `delete_after_success` | Also accepts `retain_forever` and `retain_days:<n>`. |
+| `WORKER_CONCURRENCY` | `4` | Concurrent background jobs. |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error`, or `fatal`. |
 
 ## Troubleshooting
 
-If startup reports required variables such as `APP_URL`, `DATABASE_URL`, or
-`SESSION_SECRET` as missing, confirm that `.env` exists in the repository root
-and was copied from the template for your runtime. Existing shell environment
-variables override values from environment files, including empty or stale
-values.
+Run commands from the repository root so the loader can find environment files.
+If an unexpected value is used, check your shell environment: exported values
+override every environment file, including empty or stale values.

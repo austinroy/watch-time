@@ -2,13 +2,10 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
+import { loadDatabaseConfig } from "@watch-time/config";
 
 const migrationsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "migrations");
-const databaseUrl = process.env.DATABASE_URL;
-
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL is required to run database migrations.");
-}
+const { DATABASE_URL: databaseUrl } = loadDatabaseConfig();
 
 const pool = new Pool({ connectionString: databaseUrl });
 
