@@ -9,9 +9,12 @@
 
 ## Start the Stack
 
-No environment file is required for local evaluation; Compose supplies
-development defaults for every service. Copy `.env.example` only when you want
-to override optional local settings.
+Clerk keys are required for web and API startup. For local evaluation, copy the
+Compose template and replace its four Clerk placeholders:
+
+```bash
+cp .env.example .env
+```
 
 For production, start from the production template and replace every required
 value before starting:
@@ -20,9 +23,9 @@ value before starting:
 cp .env.production.example .env
 ```
 
-Set the public app and API URLs, the production PostgreSQL connection, and two
-independently generated signing secrets. Production startup rejects the bundled
-development keys and placeholder secrets.
+Set the public app and API URLs, the production PostgreSQL connection, the
+Clerk production keys, and the Clerk webhook signing secret. Production startup
+rejects placeholder Clerk values.
 
 Build and start all services, then inspect their state:
 

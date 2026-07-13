@@ -6,8 +6,6 @@ const DEVELOPMENT_DEFAULTS = {
   APP_URL: "http://localhost:3000",
   API_URL: "http://localhost:4000",
   DATABASE_URL: "postgresql://watch_time:watch_time@localhost:5432/watch_time",
-  SESSION_SECRET: "development-session-secret-not-for-production",
-  API_TOKEN_SIGNING_KEY: "development-token-signing-key-not-for-production"
 } as const;
 
 const appEnvSchema = z.enum(["development", "test", "production"]);
@@ -32,8 +30,9 @@ const runtimeSchema = z.object({
 const apiSchema = runtimeSchema.extend({
   APP_URL: z.string().url(),
   DATABASE_URL: z.string().url(),
-  SESSION_SECRET: z.string().min(32),
-  API_TOKEN_SIGNING_KEY: z.string().min(32),
+  CLERK_PUBLISHABLE_KEY: z.string().min(1),
+  CLERK_SECRET_KEY: z.string().min(1),
+  CLERK_WEBHOOK_SIGNING_SECRET: z.string().min(1),
   TMDB_API_TOKEN: optionalString,
   LOG_LEVEL: logLevelSchema.default("info"),
   HOST: z.string().min(1).default("0.0.0.0"),
@@ -54,7 +53,9 @@ const workerSchema = runtimeSchema.extend({
 
 const webSchema = runtimeSchema.extend({
   APP_URL: z.string().url(),
-  API_URL: z.string().url()
+  API_URL: z.string().url(),
+  VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
+  CLERK_SECRET_KEY: z.string().min(1)
 });
 
 const databaseSchema = runtimeSchema.extend({
@@ -129,17 +130,15 @@ function parseConfig<TSchema extends z.ZodTypeAny>(
 function assertProductionSecrets(config: ApiConfig): void {
   if (config.APP_ENV !== "production") return;
 
-  const invalidFields = [
-    ["SESSION_SECRET", config.SESSION_SECRET],
-    ["API_TOKEN_SIGNING_KEY", config.API_TOKEN_SIGNING_KEY]
-  ].filter(([, value]) =>
-    ["change-me", "replace-with"].some((placeholder) => String(value).includes(placeholder)) ||
-    Object.values(DEVELOPMENT_DEFAULTS).includes(value as never)
-  );
+  const placeholderFields = [
+    ["CLERK_PUBLISHABLE_KEY", config.CLERK_PUBLISHABLE_KEY],
+    ["CLERK_SECRET_KEY", config.CLERK_SECRET_KEY],
+    ["CLERK_WEBHOOK_SIGNING_SECRET", config.CLERK_WEBHOOK_SIGNING_SECRET]
+  ].filter(([, value]) => ["change-me", "replace-with"].some((placeholder) => value.includes(placeholder)));
 
-  if (invalidFields.length > 0) {
+  if (placeholderFields.length > 0) {
     throw new ConfigError(
-      `Invalid production config: replace placeholder secret(s): ${invalidFields
+      `Invalid production config: replace placeholder Clerk value(s): ${placeholderFields
         .map(([key]) => key)
         .join(", ")}.`
     );

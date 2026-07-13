@@ -1,25 +1,21 @@
-import { ApiRequestError, createApiClient } from "@watch-time/api-client";
+import { createApiClient } from "@watch-time/api-client";
+import { getAuth } from "@clerk/react-router/server";
 import { loadWebConfig } from "@watch-time/config";
-import { useLoaderData } from "react-router";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { useEffect, useState } from "react";
 import { DashboardLayout } from "../components/DashboardLayout.js";
 import { defaultGuestData, readGuestData } from "../lib/guest-storage.js";
 
-export async function loader({ request }: { request: Request }) {
-  const config = loadWebConfig();
-  const api = createApiClient({
-    baseUrl: config.API_URL,
-    cookieHeader: request.headers.get("cookie")
-  });
+export async function loader(args: LoaderFunctionArgs) {
+  const { userId, getToken } = await getAuth(args);
+  if (!userId) return { authenticated: false as const, user: null };
 
-  try {
-    return { authenticated: true as const, user: await api.me.profile() };
-  } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 401) {
-      return { authenticated: false as const, user: null };
-    }
-    throw error;
-  }
+  const token = await getToken();
+  if (!token) return { authenticated: false as const, user: null };
+
+  const config = loadWebConfig();
+  const api = createApiClient({ baseUrl: config.API_URL, accessToken: token });
+  return { authenticated: true as const, user: await api.me.profile() };
 }
 
 export default function Import() {

@@ -23,8 +23,9 @@ services:
       APP_ENV: ${APP_ENV:-development}
       APP_URL: ${APP_URL:-http://localhost:3000}
       DATABASE_URL: ${DATABASE_URL:-postgresql://watch_time:watch_time@postgres:5432/watch_time}
-      SESSION_SECRET: ${SESSION_SECRET:-development-session-secret-not-for-production}
-      API_TOKEN_SIGNING_KEY: ${API_TOKEN_SIGNING_KEY:-development-token-signing-key-not-for-production}
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
+      CLERK_WEBHOOK_SIGNING_SECRET: ${CLERK_WEBHOOK_SIGNING_SECRET}
       TMDB_API_TOKEN: ${TMDB_API_TOKEN:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       STORAGE_LOCAL_PATH: /data/uploads
@@ -52,10 +53,14 @@ services:
     build:
       context: .
       dockerfile: infra/docker/web.Dockerfile
+      args:
+        VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY}
     environment:
       APP_ENV: ${APP_ENV:-development}
       APP_URL: ${APP_URL:-http://localhost:3000}
       API_URL: ${API_URL:-http://api:4000}
+      VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
     ports:
       - "3000:3000"
     depends_on:

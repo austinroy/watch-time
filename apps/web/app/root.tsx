@@ -1,13 +1,18 @@
+import { ClerkProvider } from "@clerk/react-router";
+import { clerkMiddleware, rootAuthLoader } from "@clerk/react-router/server";
 import {
   Links,
   Meta,
   Outlet,
   Scripts,
-  ScrollRestoration
+  ScrollRestoration,
+  type LinksFunction,
+  type LoaderFunctionArgs
 } from "react-router";
-import type { LinksFunction } from "react-router";
 import stylesheet from "./styles.css?url";
 
+export const middleware = [clerkMiddleware()];
+export const loader = (args: LoaderFunctionArgs) => rootAuthLoader(args);
 export const links: LinksFunction = () => [{ rel: "stylesheet", href: stylesheet }];
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -31,6 +36,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function App() {
-  return <Outlet />;
+export default function App({ loaderData }: { loaderData: Awaited<ReturnType<typeof loader>> }) {
+  return (
+    <ClerkProvider loaderData={loaderData}>
+      <Outlet />
+    </ClerkProvider>
+  );
 }

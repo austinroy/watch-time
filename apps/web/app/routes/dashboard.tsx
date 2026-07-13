@@ -1,38 +1,21 @@
-import { ApiRequestError, createApiClient } from "@watch-time/api-client";
+import { createApiClient } from "@watch-time/api-client";
+import { getAuth } from "@clerk/react-router/server";
 import { loadWebConfig } from "@watch-time/config";
-import { redirect } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
 import { useEffect, useState } from "react";
 import { DashboardLayout } from "../components/DashboardLayout.js";
 import { defaultGuestData, readGuestData, writeGuestData } from "../lib/guest-storage.js";
 
-export async function loader({ request }: { request: Request }) {
+export async function loader(args: LoaderFunctionArgs) {
+  const { userId, getToken } = await getAuth(args);
+  if (!userId) return { authenticated: false as const, user: null };
+
+  const token = await getToken();
+  if (!token) return { authenticated: false as const, user: null };
+
   const config = loadWebConfig();
-  const api = createApiClient({
-    baseUrl: config.API_URL,
-    cookieHeader: request.headers.get("cookie")
-  });
-
-  try {
-    return { authenticated: true as const, user: await api.me.profile() };
-  } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 401) {
-      return { authenticated: false as const, user: null };
-    }
-    throw error;
-  }
-}
-
-export async function action({ request }: { request: Request }) {
-  const config = loadWebConfig();
-  const api = createApiClient({
-    baseUrl: config.API_URL,
-    cookieHeader: request.headers.get("cookie")
-  });
-  const { response } = await api.auth.logout();
-
-  throw redirect("/login", {
-    headers: forwardSetCookie(response)
-  });
+  const api = createApiClient({ baseUrl: config.API_URL, accessToken: token });
+  return { authenticated: true as const, user: await api.me.profile() };
 }
 
 export default function Dashboard({
@@ -284,11 +267,4 @@ export default function Dashboard({
       </div>
     </DashboardLayout>
   );
-}
-
-function forwardSetCookie(response: Response): Headers {
-  const headers = new Headers();
-  const setCookie = response.headers.get("set-cookie");
-  if (setCookie) headers.set("set-cookie", setCookie);
-  return headers;
 }

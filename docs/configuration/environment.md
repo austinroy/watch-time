@@ -1,26 +1,33 @@
 # Environment Configuration
 
 Watch Time validates configuration per service through `@watch-time/config`.
-The API, web server, worker, and database commands each validate only the values
-they consume.
-
 The loader reads `.env`, `.env.<APP_ENV>`, `.env.local`, and
-`.env.<APP_ENV>.local` from the repository root. Real environment variables win
-over file values.
+`.env.<APP_ENV>.local` from the repository root. Real environment variables win.
 
-## Local Development
+## Clerk setup
 
-No `.env` file is required for the standard local setup. Development defaults
-provide the local URLs, PostgreSQL connection, signing keys, storage path, and
-runtime settings.
-
-Copy `.env.development.example` to `.env` only to override optional settings:
+Create a Clerk application, then copy its keys from Clerk Dashboard **API
+keys**. Copy the development template and replace all Clerk placeholders:
 
 ```bash
 cp .env.development.example .env
 ```
 
-The built-in development defaults are:
+| Variable | Used by | Source |
+|---|---|---|
+| `VITE_CLERK_PUBLISHABLE_KEY` | web browser | Clerk publishable key. |
+| `CLERK_PUBLISHABLE_KEY` | API | The same Clerk publishable key. |
+| `CLERK_SECRET_KEY` | web server, API | Clerk secret key; never expose to browser code. |
+| `CLERK_WEBHOOK_SIGNING_SECRET` | API | Signing secret from the Clerk webhook endpoint. |
+
+Create a Clerk webhook subscription for `user.deleted` pointing to the public
+API endpoint `/v1/webhooks/clerk`. Local webhook testing requires a public
+tunnel because Clerk delivers events from its servers.
+
+## Local defaults
+
+PostgreSQL, URLs, storage, and worker settings retain development defaults. Only
+the Clerk values are required for web and API startup.
 
 | Variable | Default |
 |---|---|
@@ -35,54 +42,20 @@ The built-in development defaults are:
 | `WORKER_CONCURRENCY` | `4` |
 | `LOG_LEVEL` | `info` |
 
-Development signing keys are intentionally predictable and must never be used
-in production.
+## Production
 
-Docker Compose supplies its internal `api` and `postgres` hostnames directly,
-so it also starts without an `.env` file. Copy `.env.example` only for Compose
-overrides such as `TMDB_API_TOKEN` or `LOG_LEVEL`.
+Start from `.env.production.example`. Production requires public app/API URLs,
+the PostgreSQL connection, and live Clerk keys. Placeholder Clerk values are
+rejected. Keep `.env` out of version control.
 
-## Production Requirements
-
-Start from the production template:
-
-```bash
-cp .env.production.example .env
-```
-
-Production requires these explicit values:
-
-| Variable | Used by | Source |
-|---|---|---|
-| `APP_URL` | API, web | Public web origin. |
-| `API_URL` | web | API URL reachable by the web server. |
-| `DATABASE_URL` | API, worker, database commands | PostgreSQL provider or deployment credentials. |
-| `SESSION_SECRET` | API | Independent random value of at least 32 characters. |
-| `API_TOKEN_SIGNING_KEY` | API | A second independent random value of at least 32 characters. |
-
-Generate each secret separately:
-
-```bash
-openssl rand -base64 48
-```
-
-Production rejects missing values, known development keys, and secrets
-containing `change-me`. Keep `.env` out of version control.
-
-## Optional Variables
+## Optional variables
 
 | Variable | Default | Notes |
 |---|---|---|
-| `TMDB_API_TOKEN` | empty | Required when TMDb metadata integration is enabled. |
+| `TMDB_API_TOKEN` | empty | Required when TMDb metadata is enabled. |
 | `IMPORT_MAX_COMPRESSED_BYTES` | `104857600` | Compressed upload limit. |
 | `IMPORT_MAX_UNCOMPRESSED_BYTES` | `1073741824` | Extracted archive limit. |
 | `IMPORT_MAX_FILE_COUNT` | `1000` | Maximum archive entry count. |
 | `IMPORT_RAW_RETENTION` | `delete_after_success` | Also accepts `retain_forever` and `retain_days:<n>`. |
 | `WORKER_CONCURRENCY` | `4` | Concurrent background jobs. |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error`, or `fatal`. |
-
-## Troubleshooting
-
-Run commands from the repository root so the loader can find environment files.
-If an unexpected value is used, check your shell environment: exported values
-override every environment file, including empty or stale values.

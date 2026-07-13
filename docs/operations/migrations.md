@@ -2,11 +2,15 @@
 
 Database migrations live in `packages/database/src/migrations`.
 
-The first migration is:
+Current migrations are:
 
 ```text
 0001_initial_identity_media.sql
+0002_clerk_auth.sql
 ```
+
+The Clerk migration removes local password hashes and the sessions table after
+authentication ownership moves to Clerk.
 
 It creates the initial identity and media-tracking foundation:
 

@@ -1,4 +1,5 @@
-import { Link, NavLink, Form } from "react-router";
+import { UserButton } from "@clerk/react-router";
+import { Link, NavLink } from "react-router";
 import { useState } from "react";
 import { Logo } from "./Logo.js";
 
@@ -66,19 +67,12 @@ export function DashboardLayout({
             <span className="material-symbols-outlined">description</span>
             <span>Docs</span>
           </NavLink>
-          {isAuthenticated ? (
-            <Form method="post" action="/dashboard" style={{ margin: 0 }}>
-              <button type="submit" className="sidebar-link" style={{ background: "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}>
-                <span className="material-symbols-outlined" style={{ color: "var(--color-status-error)" }}>logout</span>
-                <span style={{ color: "var(--color-status-error)" }}>Logout</span>
-              </button>
-            </Form>
-          ) : (
+          {!isAuthenticated ? (
             <Link to="/login" className="sidebar-link">
               <span className="material-symbols-outlined">login</span>
               <span>Sign in</span>
             </Link>
-          )}
+          ) : null}
         </div>
       </nav>
 
@@ -106,11 +100,8 @@ export function DashboardLayout({
             <span className="material-symbols-outlined">notifications</span>
             <span className="badge-dot"></span>
           </button>
-          <div className="user-avatar-container" title={isAuthenticated ? `Logged in as ${displayName}` : "Local guest profile"}>
-            <img
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuCMjTiE7hXYaEVxlf9TqXKmlDZ7ZYH5DWjq3Yr8vtlyWe9grZYHt7T6joL74n_6ItzoYVo1QxA8uZXmdxAX3YTB5t9LCwx0k8n6cIA75EUdF1Lm2RgQeNBK1XecwBv3CooosUGE-rnoNfuCdBJjKIzlR1iVeI4ZW59n90ceiV2yjWfHc4pvGwdm0FMDkzywTOY1j-TbbOdWK4l-oTxFL-2ZaQtsMKqlx1eSgMHIhsq3m1J7sXZl54Oc9lK3cVgo6bc8JVPdfDth8Jl_"
-              alt="User Settings Avatar"
-            />
+          <div className="user-avatar-container" title={isAuthenticated ? `Account settings for ${displayName}` : "Local guest profile"}>
+            {isAuthenticated ? <UserButton /> : <span className="material-symbols-outlined">person</span>}
           </div>
         </div>
       </header>

@@ -3,7 +3,6 @@ import type { HealthResponse } from "@watch-time/contracts";
 export type ApiClientOptions = {
   baseUrl: string;
   accessToken?: string;
-  cookieHeader?: string | null;
   fetchImpl?: typeof fetch;
 };
 
@@ -26,10 +25,6 @@ export type AuthUser = {
   status: string;
 };
 
-export type AuthResponse = {
-  user: AuthUser;
-};
-
 export function createApiClient(options: ApiClientOptions) {
   const fetchImpl = options.fetchImpl ?? fetch;
 
@@ -42,7 +37,6 @@ export function createApiClient(options: ApiClientOptions) {
       headers: {
         "content-type": "application/json",
         ...(options.accessToken ? { authorization: `Bearer ${options.accessToken}` } : {}),
-        ...(options.cookieHeader ? { cookie: options.cookieHeader } : {}),
         ...init?.headers
       }
     });
@@ -63,27 +57,6 @@ export function createApiClient(options: ApiClientOptions) {
   }
 
   return {
-    auth: {
-      register: (input: {
-        email: string;
-        username?: string;
-        displayName: string;
-        password: string;
-      }) =>
-        requestWithResponse<AuthResponse>("/v1/auth/register", {
-          method: "POST",
-          body: JSON.stringify(input)
-        }),
-      login: (input: { email: string; password: string }) =>
-        requestWithResponse<AuthResponse>("/v1/auth/login", {
-          method: "POST",
-          body: JSON.stringify(input)
-        }),
-      logout: () =>
-        requestWithResponse<{ ok: true }>("/v1/auth/logout", {
-          method: "POST"
-        })
-    },
     health: {
       live: () => request<HealthResponse>("/health/live"),
       ready: () => request<HealthResponse>("/health/ready")
