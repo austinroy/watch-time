@@ -9,16 +9,20 @@
 
 ## Start the Stack
 
-Copy the Compose-oriented environment template:
+No environment file is required for local evaluation; Compose supplies
+development defaults for every service. Copy `.env.example` only when you want
+to override optional local settings.
+
+For production, start from the production template and replace every required
+value before starting:
 
 ```bash
-cp .env.example .env
+cp .env.production.example .env
 ```
 
-For anything beyond local evaluation, update `APP_ENV`, `APP_URL`, `API_URL`,
-the PostgreSQL credentials, and both signing secrets before starting. The
-database credentials in `.env` must match the `postgres` service environment in
-`docker-compose.yml`.
+Set the public app and API URLs, the production PostgreSQL connection, and two
+independently generated signing secrets. Production startup rejects the bundled
+development keys and placeholder secrets.
 
 Build and start all services, then inspect their state:
 

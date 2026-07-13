@@ -32,12 +32,8 @@ corepack enable
 Run the applications on the host and PostgreSQL in Docker:
 
 ```bash
-cp .env.development.example .env
 pnpm install
 docker compose up -d postgres
-set -a
-source .env
-set +a
 pnpm db:migrate
 pnpm dev
 ```
@@ -61,7 +57,6 @@ development databases.
 Run the complete self-hosted topology with:
 
 ```bash
-cp .env.example .env
 docker compose up -d --build
 docker compose ps
 ```
@@ -71,7 +66,7 @@ start. Open the proxied application at `http://localhost:8080`, or access the
 web and API services directly at `http://localhost:3000` and
 `http://localhost:4000`.
 
-Environment variables are validated at startup. See [Environment Configuration](docs/configuration/environment.md) for required values, file precedence, local versus container URLs, secret generation, single-user mode bypass instructions, and production notes. See [Migrations](docs/operations/migrations.md) and [Self-Hosting](docs/operations/self-hosting.md) for operational commands.
+No `.env` file is required for local development. Copy an example only when you need overrides. Environment variables are validated per service at startup. See [Environment Configuration](docs/configuration/environment.md) for defaults, production requirements, secret generation, and single-user mode instructions. See [Migrations](docs/operations/migrations.md) and [Self-Hosting](docs/operations/self-hosting.md) for operational commands.
 
 ## First Vertical Slice
 

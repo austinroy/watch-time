@@ -1,4 +1,5 @@
 import { createDatabase } from "./index.js";
+import { loadDatabaseConfig } from "@watch-time/config";
 import {
   users,
   media,
@@ -11,11 +12,7 @@ import {
   ratings
 } from "./schema.js";
 
-const databaseUrl = process.env.DATABASE_URL;
-
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL is required to run the seed script.");
-}
+const { DATABASE_URL: databaseUrl } = loadDatabaseConfig();
 
 console.log("Connecting to database for seeding...");
 const db = createDatabase({ databaseUrl });
