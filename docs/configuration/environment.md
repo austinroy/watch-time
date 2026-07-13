@@ -12,6 +12,31 @@ Invalid or missing required values throw a `ConfigError` before the API, worker,
 - `.env.development.example`: local development outside containers.
 - `.env.production.example`: production shape with placeholder values to replace.
 
+Copy exactly one template to `.env` before starting the application:
+
+```bash
+# Applications running on the host
+cp .env.development.example .env
+
+# Complete stack running in Docker Compose
+cp .env.example .env
+```
+
+Do not use the Compose template for host development: the `postgres` and `api`
+hostnames resolve on the Compose network only. Keep `.env` out of version
+control; it may contain database credentials and signing secrets.
+
+For production, replace both secret placeholders with independent random
+values. One way to generate each value is:
+
+```bash
+openssl rand -base64 48
+```
+
+After changing configuration, restart the affected application or Compose
+service. Environment files are loaded from the current working directory, so
+run pnpm commands from the repository root.
+
 ## Required Variables
 
 | Variable | Required | Example | Notes |
@@ -39,3 +64,11 @@ Invalid or missing required values throw a `ConfigError` before the API, worker,
 | `IMPORT_RAW_RETENTION` | `delete_after_success` | Also supports `retain_forever` and `retain_days:<n>`. |
 | `WORKER_CONCURRENCY` | `4` | Background worker concurrency. |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error`, or `fatal`. |
+
+## Troubleshooting
+
+If startup reports required variables such as `APP_URL`, `DATABASE_URL`, or
+`SESSION_SECRET` as missing, confirm that `.env` exists in the repository root
+and was copied from the template for your runtime. Existing shell environment
+variables override values from environment files, including empty or stale
+values.

@@ -15,29 +15,63 @@ Watch Time is an open-source, self-hostable media tracker for series and movies.
 - `packages/importer-tvtime`: TV Time GDPR ZIP adapters.
 - `packages/metadata`: metadata provider abstraction and TMDb adapter boundary.
 
-## Quick Start
+## Prerequisites
+
+- Node.js 22 or newer.
+- Corepack, which installs the repository's pinned pnpm version.
+- Docker with Docker Compose for PostgreSQL or the full container stack.
+
+Enable pnpm once if it is not already available:
 
 ```bash
-cp .env.example .env
+corepack enable
+```
+
+## Local Development
+
+Run the applications on the host and PostgreSQL in Docker:
+
+```bash
+cp .env.development.example .env
 pnpm install
+docker compose up -d postgres
+set -a
+source .env
+set +a
+pnpm db:migrate
 pnpm dev
 ```
 
-### Database Seeding
-To populate the database with realistic mock data for testing (users, series, episodes, movie metrics, and ratings), run:
+Open the web app at `http://localhost:3000`. The API is available at
+`http://localhost:4000`; its readiness endpoint is
+`http://localhost:4000/health/ready`.
+
+To populate the database with development users, series, episodes, movie
+metrics, and ratings after migrating, run:
 
 ```bash
 pnpm db:seed
 ```
 
-Docker Compose is scaffolded for the target self-hosted topology:
+The seed command replaces data in the seeded tables and is intended only for
+development databases.
+
+## Docker Compose
+
+Run the complete self-hosted topology with:
 
 ```bash
 cp .env.example .env
-docker compose up -d
+docker compose up -d --build
+docker compose ps
 ```
 
-Environment variables are validated at startup. See [Environment Configuration](docs/configuration/environment.md) for required values, single-user mode bypass instructions, and production notes.
+The one-shot `migrate` service applies the schema before the API and worker
+start. Open the proxied application at `http://localhost:8080`, or access the
+web and API services directly at `http://localhost:3000` and
+`http://localhost:4000`.
+
+Environment variables are validated at startup. See [Environment Configuration](docs/configuration/environment.md) for required values, file precedence, local versus container URLs, secret generation, single-user mode bypass instructions, and production notes. See [Migrations](docs/operations/migrations.md) and [Self-Hosting](docs/operations/self-hosting.md) for operational commands.
 
 ## First Vertical Slice
 

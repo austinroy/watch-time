@@ -23,9 +23,16 @@ It creates the initial identity and media-tracking foundation:
 - watchlist entries;
 - ratings.
 
-Run migrations locally with:
+For local development, start PostgreSQL and export the host-oriented database
+URL before running the migration command. The application config loader reads
+`.env`, but the standalone migration and seed scripts read `DATABASE_URL`
+directly from the process environment:
 
 ```bash
+docker compose up -d postgres
+set -a
+source .env
+set +a
 pnpm db:migrate
 ```
 
@@ -38,8 +45,18 @@ pnpm --filter @watch-time/database migrate
 Docker Compose includes a one-shot `migrate` service. The API and worker wait for that service to complete successfully before starting:
 
 ```bash
-docker compose up migrate
-docker compose up -d
+docker compose up -d --build
+docker compose ps
 ```
 
-The runner records applied files in `schema_migrations` and skips migrations that have already run.
+To run or inspect the migration service separately:
+
+```bash
+docker compose run --rm migrate
+docker compose logs migrate
+```
+
+The runner records applied files in `schema_migrations`, applies each file in a
+transaction, and skips migrations that have already run. Run migrations after
+pulling changes and before starting application processes against the updated
+code. Back up production data before applying a new migration.
