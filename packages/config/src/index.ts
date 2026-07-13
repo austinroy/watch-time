@@ -32,7 +32,7 @@ const apiSchema = runtimeSchema.extend({
   DATABASE_URL: z.string().url(),
   CLERK_PUBLISHABLE_KEY: z.string().min(1),
   CLERK_SECRET_KEY: z.string().min(1),
-  CLERK_WEBHOOK_SIGNING_SECRET: z.string().min(1),
+  CLERK_WEBHOOK_SIGNING_SECRET: optionalString,
   TMDB_API_TOKEN: optionalString,
   LOG_LEVEL: logLevelSchema.default("info"),
   HOST: z.string().min(1).default("0.0.0.0"),
@@ -53,9 +53,7 @@ const workerSchema = runtimeSchema.extend({
 
 const webSchema = runtimeSchema.extend({
   APP_URL: z.string().url(),
-  API_URL: z.string().url(),
-  VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
-  CLERK_SECRET_KEY: z.string().min(1)
+  API_URL: z.string().url()
 });
 
 const databaseSchema = runtimeSchema.extend({
@@ -129,6 +127,12 @@ function parseConfig<TSchema extends z.ZodTypeAny>(
 
 function assertProductionSecrets(config: ApiConfig): void {
   if (config.APP_ENV !== "production") return;
+
+  if (!config.CLERK_WEBHOOK_SIGNING_SECRET) {
+    throw new ConfigError(
+      "Invalid production config: CLERK_WEBHOOK_SIGNING_SECRET is required for account-deletion cleanup."
+    );
+  }
 
   const placeholderFields = [
     ["CLERK_PUBLISHABLE_KEY", config.CLERK_PUBLISHABLE_KEY],

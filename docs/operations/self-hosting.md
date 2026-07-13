@@ -9,8 +9,8 @@
 
 ## Start the Stack
 
-Clerk keys are required for web and API startup. For local evaluation, copy the
-Compose template and replace its four Clerk placeholders:
+The Clerk publishable and secret keys are required for web and API startup. For
+local evaluation, copy the Compose template and replace those two placeholders:
 
 ```bash
 cp .env.example .env
@@ -26,6 +26,18 @@ cp .env.production.example .env
 Set the public app and API URLs, the production PostgreSQL connection, the
 Clerk production keys, and the Clerk webhook signing secret. Production startup
 rejects placeholder Clerk values.
+
+All services read the canonical `CLERK_PUBLISHABLE_KEY` and
+`CLERK_SECRET_KEY` names from the repository-root `.env`. The webhook secret is
+optional for local startup. Without it, `/v1/webhooks/clerk` returns `503` and
+deleting a Clerk account will not remove that user's Watch Time data. Configure
+the `user.deleted` webhook before using account deletion or deploying publicly.
+Recreate the web and API containers after rotating Clerk keys so every service
+uses the new pair:
+
+```bash
+docker compose up -d --build --force-recreate web api
+```
 
 Build and start all services, then inspect their state:
 

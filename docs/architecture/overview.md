@@ -17,3 +17,6 @@ The web application is a client of the public API. Domain operations, authorizat
 - `importer-core`: provider-neutral import state and commit orchestration.
 - `importer-tvtime`: TV Time-specific ZIP and JSON adaptation.
 - `metadata`: provider interfaces and adapters.
+
+## User Interface & Design
+The user interface implements the **Obsidian Kinetic** styling. See [Design System](design-system.md) for theme specs, custom logo guidelines, layout structures, and accessibility details.

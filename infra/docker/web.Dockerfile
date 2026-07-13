@@ -12,8 +12,6 @@ COPY packages/ui/package.json packages/ui/package.json
 RUN pnpm install --frozen-lockfile=false
 
 FROM deps AS build
-ARG VITE_CLERK_PUBLISHABLE_KEY
-ENV VITE_CLERK_PUBLISHABLE_KEY=$VITE_CLERK_PUBLISHABLE_KEY
 COPY . .
 RUN pnpm --filter @watch-time/web build
 
