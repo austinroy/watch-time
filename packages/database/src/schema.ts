@@ -294,3 +294,22 @@ export const exportJobs = pgTable("export_jobs", {
   createdAt,
   updatedAt
 });
+
+export const jobs = pgTable("jobs", {
+  id: uuid("id").primaryKey(),
+  type: text("type").notNull(),
+  payload: jsonb("payload").notNull(),
+  status: text("status").notNull().default("queued"),
+  attempts: integer("attempts").notNull().default(0),
+  maxAttempts: integer("max_attempts").notNull().default(3),
+  runAt: timestamp("run_at", { withTimezone: true }).notNull().defaultNow(),
+  lockedAt: timestamp("locked_at", { withTimezone: true }),
+  lockedBy: text("locked_by"),
+  timeoutSeconds: integer("timeout_seconds").notNull().default(300),
+  phase: text("phase"),
+  processedItems: integer("processed_items").notNull().default(0),
+  totalItems: integer("total_items").notNull().default(0),
+  lastError: text("last_error"),
+  createdAt,
+  updatedAt
+});

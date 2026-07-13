@@ -90,5 +90,5 @@ docker compose logs migrate
 ```
 
 The migration runner is idempotent and applies only migration files that have
-not already been recorded. A deployment-specific backup and restore runbook is
-still required before public release.
+not already been recorded. Follow [Backup and Restore](backups.md) before every
+upgrade and verify the resulting checksums before replacing containers.

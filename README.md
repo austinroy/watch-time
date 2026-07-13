@@ -115,6 +115,14 @@ The first implementation target is:
 - The app runs without Redis and without proprietary hosting.
 - Users can export their data.
 
+## Operations
+
+See the runbooks for [background jobs](docs/operations/worker.md),
+[backup and restore](docs/operations/backups.md), and
+[releases](docs/operations/releases.md).
+
 ## License
 
-The specification recommends AGPL-3.0 for deliberate review. A final license file should be added before public release.
+License selection remains pending. The technical specification recommends
+AGPL-3.0, but the final legal choice must be made before the first public
+release. See [LICENSE](LICENSE).

@@ -74,6 +74,8 @@ development.
 | `STORAGE_DRIVER` | `local` |
 | `STORAGE_LOCAL_PATH` | `/tmp/watch-time/uploads` |
 | `WORKER_CONCURRENCY` | `4` |
+| `WORKER_POLL_INTERVAL_MS` | `1000` |
+| `WORKER_SHUTDOWN_TIMEOUT_MS` | `30000` |
 | `LOG_LEVEL` | `info` |
 
 In production, Clerk tokens are restricted to `APP_URL` as their authorized

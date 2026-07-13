@@ -6,6 +6,7 @@ Implemented endpoint groups:
 
 - `GET /health/live`
 - `GET /health/ready`
+- `GET /metrics`
 - `GET /v1/openapi.json`
 - `GET /v1/me`
 - catalogue search and media/series/season reads;
@@ -35,3 +36,6 @@ It returns `503 WEBHOOK_NOT_CONFIGURED` when
 `CLERK_WEBHOOK_SIGNING_SECRET` is unset.
 The `user.deleted` event deletes the mapped local user and all cascading
 user-owned data.
+
+`/health/ready` verifies PostgreSQL connectivity. `/metrics` exposes
+Prometheus text metrics for HTTP traffic, active jobs, and database pool usage.

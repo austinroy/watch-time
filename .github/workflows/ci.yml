@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: watch_time
+          POSTGRES_USER: watch_time
+          POSTGRES_PASSWORD: watch_time
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U watch_time -d watch_time"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      APP_ENV: test
+      APP_URL: http://localhost:3000
+      API_URL: http://localhost:4000
+      DATABASE_URL: postgresql://watch_time:watch_time@localhost:5432/watch_time
+      CLERK_PUBLISHABLE_KEY: pk_test_ci-placeholder
+      CLERK_SECRET_KEY: sk_test_ci-placeholder
+      CLERK_WEBHOOK_SIGNING_SECRET: whsec_ci-placeholder
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Apply migrations
+        run: pnpm db:migrate
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm openapi:validate
+      - name: Validate migrations are repeatable
+        run: pnpm db:migrate
+      - name: Validate Compose
+        run: docker compose config --quiet
+
+  containers:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dockerfile: [api.Dockerfile, web.Dockerfile, worker.Dockerfile]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/docker/${{ matrix.dockerfile }}
+          push: false
+          tags: watch-time-ci:${{ matrix.dockerfile }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

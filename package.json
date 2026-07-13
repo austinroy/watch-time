@@ -13,6 +13,7 @@
     "db:seed": "pnpm --filter @watch-time/database seed",
     "dev": "turbo run dev --parallel",
     "lint": "turbo run lint",
+    "openapi:validate": "tsx scripts/validate-openapi.ts",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck"
   },
@@ -20,6 +21,7 @@
     "@types/node": "^22.13.0",
     "turbo": "^2.5.4",
     "typescript": "^5.8.3",
+    "tsx": "^4.23.0",
     "vitest": "^3.2.4"
   }
 }

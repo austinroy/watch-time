@@ -7,6 +7,7 @@ import type { ApiConfig } from "@watch-time/config";
 import { healthResponseSchema, openApiInfo } from "@watch-time/contracts";
 import type { Database, UserRecord } from "@watch-time/database";
 import { TmdbMetadataProvider } from "@watch-time/metadata";
+import { createLogger } from "@watch-time/observability";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import rawBody from "fastify-raw-body";
 import { createHash, randomUUID } from "node:crypto";
@@ -21,19 +22,42 @@ export function buildApp(config: ApiConfig, database: Database) {
     secretKey: config.CLERK_SECRET_KEY
   });
   const metadata = config.TMDB_API_TOKEN ? new TmdbMetadataProvider(config.TMDB_API_TOKEN) : null;
+  const logger = createLogger("api", config.LOG_LEVEL);
+  const metrics = { requests: 0, errors: 0, durationMs: 0 };
 
   app.register(helmet);
   app.register(cors, { origin: config.APP_URL, credentials: true });
   app.register(rateLimit, { max: 300, timeWindow: "1 minute" });
   app.register(rawBody, { global: false, encoding: false, runFirst: true });
+  app.addHook("onRequest", async (request) => { (request as FastifyRequest & { startedAt?: number }).startedAt = performance.now(); });
+  app.addHook("onResponse", async (request, reply) => {
+    const duration = performance.now() - ((request as FastifyRequest & { startedAt?: number }).startedAt ?? performance.now());
+    metrics.requests += 1; metrics.durationMs += duration; if (reply.statusCode >= 400) metrics.errors += 1;
+    logger.info("Request completed", { request_id: request.id, route: request.routeOptions.url, method: request.method, status_code: reply.statusCode, duration_ms: Math.round(duration) });
+  });
 
   app.get("/health/live", async () =>
     healthResponseSchema.parse({ status: "ok", service: "api", version: "0.1.0" })
   );
 
-  app.get("/health/ready", async () =>
-    healthResponseSchema.parse({ status: "ok", service: "api", version: "0.1.0" })
-  );
+  app.get("/health/ready", async (_request, reply) => {
+    try { await database.pool.query("select 1"); return healthResponseSchema.parse({ status: "ok", service: "api", version: "0.1.0" }); }
+    catch { return reply.code(503).send({ status: "unavailable", service: "api", dependency: "postgres" }); }
+  });
+
+  app.get("/metrics", async (_request, reply) => {
+    const jobs = await database.pool.query(`select count(*)::int as active from jobs where status='running'`).catch(() => ({ rows: [{ active: 0 }] }));
+    const average = metrics.requests ? metrics.durationMs / metrics.requests : 0;
+    return reply.type("text/plain; version=0.0.4").send([
+      "# HELP watch_time_http_requests_total HTTP requests processed.", "# TYPE watch_time_http_requests_total counter", `watch_time_http_requests_total ${metrics.requests}`,
+      "# HELP watch_time_http_errors_total HTTP responses with status 4xx or 5xx.", "# TYPE watch_time_http_errors_total counter", `watch_time_http_errors_total ${metrics.errors}`,
+      "# HELP watch_time_http_duration_ms_average Average request duration.", "# TYPE watch_time_http_duration_ms_average gauge", `watch_time_http_duration_ms_average ${average.toFixed(3)}`,
+      "# HELP watch_time_jobs_active Jobs currently running.", "# TYPE watch_time_jobs_active gauge", `watch_time_jobs_active ${jobs.rows[0]?.active ?? 0}`,
+      "# HELP watch_time_database_pool_connections PostgreSQL pool connections.", "# TYPE watch_time_database_pool_connections gauge", `watch_time_database_pool_connections{state=\"total\"} ${database.pool.totalCount}`,
+      `watch_time_database_pool_connections{state=\"idle\"} ${database.pool.idleCount}`,
+      `watch_time_database_pool_connections{state=\"waiting\"} ${database.pool.waitingCount}`
+    ].join("\n")+"\n");
+  });
 
   app.get("/v1/openapi.json", async () => openApiInfo);
 
@@ -297,10 +321,10 @@ export function buildApp(config: ApiConfig, database: Database) {
 
   app.post("/v1/me/exports", async (request, reply) => {
     const user = await requireCurrentUser(config, database, clerk, request, reply); if (!user) return;
-    const [library, history, profile] = await Promise.all([database.tracking.library(user.id), database.tracking.history(user.id, 10000), Promise.resolve(publicUser(user))]);
-    const id = randomUUID(); const payload = { exportedAt: new Date().toISOString(), profile, library, history };
-    await database.pool.query(`insert into export_jobs(id,user_id,status,payload) values($1,$2,'completed',$3)`, [id, user.id, payload]);
-    return reply.code(201).send({ id, status: "completed" });
+    const id = randomUUID();
+    await database.pool.query(`insert into export_jobs(id,user_id,status) values($1,$2,'created')`, [id, user.id]);
+    await database.jobs.enqueue({ type: "user.export", payload: { userId: user.id, exportId: id }, maxAttempts: 3, timeoutSeconds: 300 });
+    return reply.code(202).send({ id, status: "created" });
   });
   app.get("/v1/me/exports/:exportId", async (request, reply) => {
     const user = await requireCurrentUser(config, database, clerk, request, reply); if (!user) return;

@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+destination=${1:-backups/$(date -u +%Y%m%dT%H%M%SZ)}
+mkdir -p "$destination"
+
+docker compose exec -T postgres pg_dump -U watch_time -d watch_time -Fc > "$destination/postgres.dump"
+docker run --rm -v watch-time_app_data:/source:ro -v "$(cd "$destination" && pwd):/backup" alpine:3.22 \
+  tar -C /source -czf /backup/app-data.tar.gz .
+
+(cd "$destination" && shasum -a 256 postgres.dump app-data.tar.gz > SHA256SUMS)
+printf 'Backup created at %s\n' "$destination"

@@ -73,6 +73,9 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql://watch_time:watch_time@postgres:5432/watch_time}
       STORAGE_LOCAL_PATH: /data/uploads
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      WORKER_POLL_INTERVAL_MS: ${WORKER_POLL_INTERVAL_MS:-1000}
+      WORKER_SHUTDOWN_TIMEOUT_MS: ${WORKER_SHUTDOWN_TIMEOUT_MS:-30000}
     depends_on:
       migrate:
         condition: service_completed_successfully
