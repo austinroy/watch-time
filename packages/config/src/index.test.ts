@@ -12,7 +12,6 @@ import {
 } from "./index.js";
 
 const developmentClerkEnv = {
-  VITE_CLERK_PUBLISHABLE_KEY: "pk_test_example",
   CLERK_PUBLISHABLE_KEY: "pk_test_example",
   CLERK_SECRET_KEY: "sk_test_example",
   CLERK_WEBHOOK_SIGNING_SECRET: "whsec_example"
@@ -33,8 +32,8 @@ describe("config validation", () => {
     expect(loadDatabaseConfig({}).DATABASE_URL).toContain("localhost:5432");
   });
 
-  it("requires Clerk configuration for API and web authentication", () => {
-    expect(() => loadApiConfig({ CLERK_PUBLISHABLE_KEY: "", CLERK_SECRET_KEY: "", CLERK_WEBHOOK_SIGNING_SECRET: "" })).toThrow(ConfigError);
+  it("requires Clerk keys for the API and permits web config without duplicate keys", () => {
+    expect(() => loadApiConfig({ CLERK_PUBLISHABLE_KEY: "", CLERK_SECRET_KEY: "" })).toThrow(ConfigError);
     expect(loadApiConfig(developmentClerkEnv).DATABASE_URL).toContain("localhost:5432");
     expect(loadWebConfig(developmentClerkEnv).API_URL).toBe("http://localhost:4000");
   });
@@ -44,9 +43,7 @@ describe("config validation", () => {
       loadWebConfig({
         APP_ENV: "production",
         APP_URL: "https://watch.example.com",
-        API_URL: "https://api.watch.example.com",
-        VITE_CLERK_PUBLISHABLE_KEY: "pk_live_example",
-        CLERK_SECRET_KEY: "sk_live_example"
+        API_URL: "https://api.watch.example.com"
       }).API_URL
     ).toBe("https://api.watch.example.com");
 
@@ -65,10 +62,15 @@ describe("config validation", () => {
         APP_URL: "",
         DATABASE_URL: "",
         CLERK_PUBLISHABLE_KEY: "",
-        CLERK_SECRET_KEY: "",
-        CLERK_WEBHOOK_SIGNING_SECRET: ""
+        CLERK_SECRET_KEY: ""
       })
     ).toThrow(ConfigError);
+    expect(() =>
+      loadApiConfig({
+        ...productionApiEnv,
+        CLERK_WEBHOOK_SIGNING_SECRET: ""
+      })
+    ).toThrow(/required for account-deletion cleanup/);
     expect(() => loadApiConfig(productionApiEnv)).not.toThrow();
   });
 

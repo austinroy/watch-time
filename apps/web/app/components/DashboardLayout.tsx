@@ -29,10 +29,10 @@ export function DashboardLayout({
         </div>
 
         <div className="sidebar-cta">
-          <button type="button" onClick={() => alert("Search to add content is coming soon!")}>
+          <Link to="/search" className="sidebar-add-content">
             <span className="material-symbols-outlined">add</span>
             <span>Add Content</span>
-          </button>
+          </Link>
         </div>
 
         <div className="sidebar-links">
@@ -40,15 +40,15 @@ export function DashboardLayout({
             <span className="material-symbols-outlined">dashboard</span>
             <span>Dashboard</span>
           </NavLink>
-          <NavLink to="#" className="sidebar-link">
+          <NavLink to="/library" className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}>
             <span className="material-symbols-outlined">subscriptions</span>
             <span>Library</span>
           </NavLink>
-          <NavLink to="#" className="sidebar-link">
+          <NavLink to="/history" className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}>
             <span className="material-symbols-outlined">history</span>
             <span>History</span>
           </NavLink>
-          <NavLink to="#" className="sidebar-link">
+          <NavLink to="/search" className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}>
             <span className="material-symbols-outlined">search</span>
             <span>Search</span>
           </NavLink>
@@ -56,14 +56,14 @@ export function DashboardLayout({
             <span className="material-symbols-outlined">download</span>
             <span>Imports</span>
           </NavLink>
-          <NavLink to="#" className="sidebar-link">
+          <NavLink to="/settings" className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}>
             <span className="material-symbols-outlined">settings</span>
             <span>Settings</span>
           </NavLink>
         </div>
 
         <div className="sidebar-footer">
-          <NavLink to="#" className="sidebar-link">
+          <NavLink to="/settings" className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}>
             <span className="material-symbols-outlined">description</span>
             <span>Docs</span>
           </NavLink>
@@ -88,7 +88,7 @@ export function DashboardLayout({
             className="search-input"
             type="text"
             placeholder="Search across all sources (CMD+K)..."
-            onClick={() => alert("Search is coming soon!")}
+            onFocus={() => setMobileMenuOpen(false)}
           />
         </div>
 
@@ -100,9 +100,16 @@ export function DashboardLayout({
             <span className="material-symbols-outlined">notifications</span>
             <span className="badge-dot"></span>
           </button>
-          <div className="user-avatar-container" title={isAuthenticated ? `Account settings for ${displayName}` : "Local guest profile"}>
-            {isAuthenticated ? <UserButton /> : <span className="material-symbols-outlined">person</span>}
-          </div>
+          {isAuthenticated ? (
+            <div className="user-avatar-container" title={`Account settings for ${displayName}`}>
+              <UserButton />
+            </div>
+          ) : (
+            <Link to="/login" className="header-sign-in">
+              <span className="material-symbols-outlined">login</span>
+              <span>Sign in</span>
+            </Link>
+          )}
         </div>
       </header>
 
@@ -117,11 +124,11 @@ export function DashboardLayout({
           <span className="material-symbols-outlined">dashboard</span>
           <span>Dash</span>
         </NavLink>
-        <NavLink to="#" className="bottom-nav-item">
+          <NavLink to="/library" className={({ isActive }) => `bottom-nav-item ${isActive ? "active" : ""}`}>
           <span className="material-symbols-outlined">subscriptions</span>
           <span>Library</span>
         </NavLink>
-        <NavLink to="#" className="bottom-nav-item">
+          <NavLink to="/search" className={({ isActive }) => `bottom-nav-item ${isActive ? "active" : ""}`}>
           <span className="material-symbols-outlined">search</span>
           <span>Search</span>
         </NavLink>

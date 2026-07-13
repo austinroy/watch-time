@@ -18,6 +18,7 @@
     "@watch-time/config": "workspace:*",
     "@watch-time/contracts": "workspace:*",
     "@watch-time/database": "workspace:*",
+    "@watch-time/metadata": "workspace:*",
     "fastify": "^5.4.0",
     "fastify-raw-body": "^5.0.0",
     "zod": "^3.25.76"

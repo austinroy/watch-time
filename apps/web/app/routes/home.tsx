@@ -22,6 +22,10 @@ export default function Home() {
           self-hosted dashboard.
         </p>
         <div className="actions" style={{ justifyContent: "center" }}>
+          <Link to="/login" className="primary-action">
+            <span className="material-symbols-outlined">login</span>
+            <span>Sign in</span>
+          </Link>
           <Link to="/dashboard" style={{ boxShadow: "0 4px 14px rgba(99, 102, 241, 0.4)" }}>Continue as Guest</Link>
           <Link to="/register">Register Profile</Link>
           <Link to="/import">Import Data</Link>

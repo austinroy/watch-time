@@ -33,16 +33,22 @@ Run the applications on the host and PostgreSQL in Docker:
 
 ```bash
 cp .env.development.example .env
-# Replace the Clerk placeholders in .env
+# Set CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY in .env
 pnpm install
 docker compose up -d postgres
 pnpm db:migrate
 pnpm dev
 ```
 
-Open the web app at `http://localhost:3000`. The API is available at
-`http://localhost:4000`; its readiness endpoint is
-`http://localhost:4000/health/ready`.
+Open the web app at the URL printed by React Router, normally
+`http://localhost:3000`. If that port is occupied, the development server uses
+the next available port. The API is available at `http://localhost:4000`; its
+readiness endpoint is `http://localhost:4000/health/ready`.
+
+Restart `pnpm dev` after changing Clerk keys. Both the web server and API must
+load the same publishable/secret key pair. See
+[Environment Configuration](docs/configuration/environment.md#clerk-401-after-sign-in)
+if sign-in succeeds but the dashboard request returns `401`.
 
 To populate the database with development users, series, episodes, movie
 metrics, and ratings after migrating, run:
@@ -54,13 +60,18 @@ pnpm db:seed
 The seed command replaces data in the seeded tables and is intended only for
 development databases.
 
+After signing in, the application provides catalogue search, media and season
+details, watch tracking, statuses, watchlist, ratings, library, up-next, history,
+TV Time import review, and JSON data export. Set `TMDB_API_TOKEN` to a TMDb API
+Read Access Token to supplement the local catalogue during search.
+
 ## Docker Compose
 
 Run the complete self-hosted topology with:
 
 ```bash
 cp .env.example .env
-# Replace the Clerk placeholders in .env
+# Set CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY in .env
 docker compose up -d --build
 docker compose ps
 ```
@@ -70,7 +81,14 @@ start. Open the proxied application at `http://localhost:8080`, or access the
 web and API services directly at `http://localhost:3000` and
 `http://localhost:4000`.
 
-Clerk keys are required for web and API startup; database and worker commands retain local defaults. Environment variables are validated per service at startup. See [Environment Configuration](docs/configuration/environment.md) for defaults, production requirements, secret generation, and guest-mode behavior. See [Migrations](docs/operations/migrations.md) and [Self-Hosting](docs/operations/self-hosting.md) for operational commands.
+The Clerk publishable and secret keys are required for web and API startup. The
+webhook signing secret is optional locally, but account-deletion cleanup remains
+disabled until it is configured. Database and worker commands retain local
+defaults. Environment variables are validated per service at startup. See
+[Environment Configuration](docs/configuration/environment.md) for Clerk CLI
+setup, Dashboard setup, defaults, and production requirements. See
+[Migrations](docs/operations/migrations.md) and
+[Self-Hosting](docs/operations/self-hosting.md) for operational commands.
 
 ## First Vertical Slice
 

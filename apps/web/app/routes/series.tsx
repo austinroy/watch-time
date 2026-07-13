@@ -1,0 +1,5 @@
+import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { DashboardLayout } from "../components/DashboardLayout.js";
+import { authenticatedApi } from "../lib/server-api.js";
+export async function loader(args:LoaderFunctionArgs){const api=await authenticatedApi(args);if(!api)throw new Response("Sign in required",{status:401});return{item:await api.catalogue.series(args.params.seriesId!),authenticated:true}}
+export default function Series(){const d=useLoaderData<typeof loader>();const i=d.item as {title?:string;overview?:string;seasons?:Array<{id:string;seasonNumber:number;title?:string;episodeCount:number}>};return <DashboardLayout displayName="Series" isAuthenticated><section className="page-header"><h2>{i.title}</h2><p>{i.overview}</p></section><div className="activity-list">{i.seasons?.map(s=><Link className="activity-row" to={`/series/${d.item.id}/season/${s.id}`} key={s.id}><span className="material-symbols-outlined">video_library</span><div><strong>{s.title??`Season ${s.seasonNumber}`}</strong><p>{s.episodeCount} episodes</p></div></Link>)}</div></DashboardLayout>}
