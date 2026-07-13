@@ -20,6 +20,8 @@ services:
       context: .
       dockerfile: infra/docker/api.Dockerfile
     env_file: .env
+    environment:
+      DATABASE_URL: postgresql://watch_time:watch_time@postgres:5432/watch_time
     ports:
       - "4000:4000"
     depends_on:
@@ -34,6 +36,8 @@ services:
       dockerfile: infra/docker/api.Dockerfile
     command: ["pnpm", "db:migrate"]
     env_file: .env
+    environment:
+      DATABASE_URL: postgresql://watch_time:watch_time@postgres:5432/watch_time
     depends_on:
       postgres:
         condition: service_healthy
@@ -53,6 +57,8 @@ services:
       context: .
       dockerfile: infra/docker/worker.Dockerfile
     env_file: .env
+    environment:
+      DATABASE_URL: postgresql://watch_time:watch_time@postgres:5432/watch_time
     depends_on:
       migrate:
         condition: service_completed_successfully
