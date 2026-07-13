@@ -17,7 +17,7 @@ Invalid or missing required values throw a `ConfigError` before the API, worker,
 | Variable | Required | Example | Notes |
 |---|---:|---|---|
 | `APP_ENV` | yes | `development` | `development`, `test`, or `production`. |
-| `APP_MODE` | yes | `multi_user` | `single_user` or `multi_user`. |
+| `APP_MODE` | yes | `multi_user` | `single_user` or `multi_user`. If `single_user` is active, the system automatically authenticates requests under a default user profile (`default@watchtime.local`) and redirects visitors away from auth pages to the dashboard. |
 | `APP_URL` | yes | `http://localhost:3000` | Public web origin. |
 | `API_URL` | yes | `http://localhost:4000` | URL used by web/server clients to reach the API. |
 | `DATABASE_URL` | yes | `postgresql://...` | PostgreSQL connection string. |

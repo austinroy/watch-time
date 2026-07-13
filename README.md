@@ -23,6 +23,13 @@ pnpm install
 pnpm dev
 ```
 
+### Database Seeding
+To populate the database with realistic mock data for testing (users, series, episodes, movie metrics, and ratings), run:
+
+```bash
+pnpm db:seed
+```
+
 Docker Compose is scaffolded for the target self-hosted topology:
 
 ```bash
@@ -30,7 +37,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Environment variables are validated at startup. See [Environment Configuration](docs/configuration/environment.md) for required values and production notes.
+Environment variables are validated at startup. See [Environment Configuration](docs/configuration/environment.md) for required values, single-user mode bypass instructions, and production notes.
 
 ## First Vertical Slice
 

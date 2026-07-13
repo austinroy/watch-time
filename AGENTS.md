@@ -23,6 +23,18 @@ pnpm build
 docker compose up -d
 ```
 
+## Before Committing
+
+Run the normal verification commands and React Doctor before creating a commit:
+
+```bash
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Use the `react-doctor` skill to review React code health whenever a change touches `apps/web`, `packages/ui`, React Router routes, loaders/actions, forms, or client-facing UI behavior. Address any actionable React Doctor findings before committing.
+
 ## Implementation Order
 
 Start with the architecture spike:
