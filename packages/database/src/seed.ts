@@ -29,20 +29,15 @@ async function seed() {
     await db.pool.query("truncate table seasons cascade");
     await db.pool.query("truncate table series cascade");
     await db.pool.query("truncate table media cascade");
-    await db.pool.query("truncate table sessions cascade");
     await db.pool.query("truncate table auth_identities cascade");
     await db.pool.query("truncate table users cascade");
 
     console.log("Seeding users...");
-    // Pre-calculated bcrypt hashes for password: 'password123'
-    const passwordHash = "$2a$12$N9qo8uLOqpGC129Q5uqR2.e85eO./t2JgTeq.R8k6R3.q/kK8w7tG";
-
     const adminUser = {
       id: "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
       email: "admin@watchtime.dev",
       username: "admin",
       displayName: "Administrator",
-      passwordHash,
       role: "admin",
       status: "active"
     };
@@ -52,7 +47,6 @@ async function seed() {
       email: "user@watchtime.dev",
       username: "viewer",
       displayName: "Movie Buff",
-      passwordHash,
       role: "user",
       status: "active"
     };

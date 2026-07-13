@@ -13,14 +13,8 @@ export type UserRecord = {
   email: string | null;
   username: string | null;
   displayName: string;
-  passwordHash: string | null;
   role: string;
   status: string;
-};
-
-export type SessionUserRecord = {
-  sessionId: string;
-  user: Omit<UserRecord, "passwordHash">;
 };
 
 export function createDatabase(config: DatabaseConfig) {
@@ -32,87 +26,64 @@ export function createDatabase(config: DatabaseConfig) {
     orm,
     close: () => pool.end(),
     users: {
-      async findByEmail(email: string): Promise<UserRecord | null> {
+      async findByIdentity(provider: string, providerSubject: string): Promise<UserRecord | null> {
         const result = await pool.query<UserRecord>(
-          `select id, email, username, display_name as "displayName", password_hash as "passwordHash", role, status
-           from users
-           where lower(email) = lower($1)
+          `select users.id, users.email, users.username, users.display_name as "displayName",
+                  users.role, users.status
+           from auth_identities
+           inner join users on users.id = auth_identities.user_id
+           where auth_identities.provider = $1 and auth_identities.provider_subject = $2
            limit 1`,
-          [email]
+          [provider, providerSubject]
         );
 
         return result.rows[0] ?? null;
       },
 
-      async create(input: {
+      async createForIdentity(input: {
         id: string;
-        email: string;
-        username?: string;
+        identityId: string;
+        provider: string;
+        providerSubject: string;
+        email: string | null;
+        username?: string | null;
         displayName: string;
-        passwordHash: string;
-      }): Promise<Omit<UserRecord, "passwordHash">> {
-        const result = await pool.query<Omit<UserRecord, "passwordHash">>(
-          `insert into users (id, email, username, display_name, password_hash)
-           values ($1, $2, $3, $4, $5)
-           returning id, email, username, display_name as "displayName", role, status`,
-          [
-            input.id,
-            input.email.toLowerCase(),
-            input.username?.toLowerCase() ?? null,
-            input.displayName,
-            input.passwordHash
-          ]
-        );
-
-        return result.rows[0]!;
-      }
-    },
-    sessions: {
-      async create(input: {
-        id: string;
-        userId: string;
-        sessionTokenHash: string;
-        expiresAt: Date;
-        userAgent?: string;
-      }): Promise<void> {
-        await pool.query(
-          `insert into sessions (id, user_id, session_token_hash, expires_at, user_agent)
-           values ($1, $2, $3, $4, $5)`,
-          [input.id, input.userId, input.sessionTokenHash, input.expiresAt, input.userAgent ?? null]
-        );
+      }): Promise<UserRecord> {
+        const client = await pool.connect();
+        try {
+          await client.query("begin");
+          const result = await client.query<UserRecord>(
+            `insert into users (id, email, username, display_name)
+             values ($1, $2, $3, $4)
+             returning id, email, username, display_name as "displayName", role, status`,
+            [input.id, input.email?.toLowerCase() ?? null, input.username?.toLowerCase() ?? null, input.displayName]
+          );
+          await client.query(
+            `insert into auth_identities (id, user_id, provider, provider_subject)
+             values ($1, $2, $3, $4)`,
+            [input.identityId, input.id, input.provider, input.providerSubject]
+          );
+          await client.query("commit");
+          return result.rows[0]!;
+        } catch (error) {
+          await client.query("rollback");
+          throw error;
+        } finally {
+          client.release();
+        }
       },
 
-      async findUserByTokenHash(sessionTokenHash: string): Promise<SessionUserRecord | null> {
-        const result = await pool.query<SessionUserRecord>(
-          `select
-             sessions.id as "sessionId",
-             json_build_object(
-               'id', users.id,
-               'email', users.email,
-               'username', users.username,
-               'displayName', users.display_name,
-               'role', users.role,
-               'status', users.status
-             ) as "user"
-           from sessions
-           inner join users on users.id = sessions.user_id
-           where sessions.session_token_hash = $1
-             and sessions.expires_at > now()
-             and users.status = 'active'
-           limit 1`,
-          [sessionTokenHash]
+      async deleteByIdentity(provider: string, providerSubject: string): Promise<boolean> {
+        const result = await pool.query(
+          `delete from users
+           using auth_identities
+           where users.id = auth_identities.user_id
+             and auth_identities.provider = $1
+             and auth_identities.provider_subject = $2`,
+          [provider, providerSubject]
         );
 
-        const row = result.rows[0];
-        if (!row) return null;
-
-        await pool.query(`update sessions set last_seen_at = now() where id = $1`, [row.sessionId]);
-
-        return row;
-      },
-
-      async deleteByTokenHash(sessionTokenHash: string): Promise<void> {
-        await pool.query(`delete from sessions where session_token_hash = $1`, [sessionTokenHash]);
+        return (result.rowCount ?? 0) > 0;
       }
     }
   };
@@ -123,7 +94,6 @@ export { schema };
 export const databaseTables = [
   "users",
   "auth_identities",
-  "sessions",
   "media",
   "external_ids",
   "series",

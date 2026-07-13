@@ -20,7 +20,6 @@ export const users = pgTable("users", {
   email: text("email"),
   username: text("username"),
   displayName: text("display_name").notNull(),
-  passwordHash: text("password_hash"),
   role: text("role").notNull().default("user"),
   status: text("status").notNull().default("active"),
   createdAt,
@@ -45,19 +44,6 @@ export const authIdentities = pgTable(
     )
   })
 );
-
-export const sessions = pgTable("sessions", {
-  id: uuid("id").primaryKey(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  sessionTokenHash: text("session_token_hash").notNull().unique(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  createdAt,
-  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
-  ipMetadata: jsonb("ip_metadata"),
-  userAgent: text("user_agent")
-});
 
 export const media = pgTable("media", {
   id: uuid("id").primaryKey(),

@@ -1,36 +1,21 @@
-import { ApiRequestError, createApiClient } from "@watch-time/api-client";
+import { createApiClient } from "@watch-time/api-client";
+import { getAuth } from "@clerk/react-router/server";
 import { loadWebConfig } from "@watch-time/config";
-import { Form, redirect } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
+import { useEffect, useState } from "react";
 import { DashboardLayout } from "../components/DashboardLayout.js";
+import { defaultGuestData, readGuestData, writeGuestData } from "../lib/guest-storage.js";
 
-export async function loader({ request }: { request: Request }) {
+export async function loader(args: LoaderFunctionArgs) {
+  const { userId, getToken } = await getAuth(args);
+  if (!userId) return { authenticated: false as const, user: null };
+
+  const token = await getToken();
+  if (!token) return { authenticated: false as const, user: null };
+
   const config = loadWebConfig();
-  const api = createApiClient({
-    baseUrl: config.API_URL,
-    cookieHeader: request.headers.get("cookie")
-  });
-
-  try {
-    return await api.me.profile();
-  } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 401) {
-      throw redirect("/login");
-    }
-    throw error;
-  }
-}
-
-export async function action({ request }: { request: Request }) {
-  const config = loadWebConfig();
-  const api = createApiClient({
-    baseUrl: config.API_URL,
-    cookieHeader: request.headers.get("cookie")
-  });
-  const { response } = await api.auth.logout();
-
-  throw redirect("/login", {
-    headers: forwardSetCookie(response)
-  });
+  const api = createApiClient({ baseUrl: config.API_URL, accessToken: token });
+  return { authenticated: true as const, user: await api.me.profile() };
 }
 
 export default function Dashboard({
@@ -38,13 +23,39 @@ export default function Dashboard({
 }: {
   loaderData: Awaited<ReturnType<typeof loader>>;
 }) {
+  const [guestData, setGuestData] = useState(defaultGuestData);
+
+  useEffect(() => {
+    if (!loaderData.authenticated) setGuestData(readGuestData(window.localStorage));
+  }, [loaderData.authenticated]);
+
+  const displayName = loaderData.user?.displayName ?? guestData.displayName;
+  const watchedCount = loaderData.authenticated ? 0 : guestData.watchedEpisodeIds.length;
+
+  function markGuestEpisodeWatched(episodeId: string) {
+    if (loaderData.authenticated) {
+      alert("Account-backed watch updates are coming soon.");
+      return;
+    }
+
+    setGuestData((current) => {
+      if (current.watchedEpisodeIds.includes(episodeId)) return current;
+      const next = {
+        ...current,
+        watchedEpisodeIds: [...current.watchedEpisodeIds, episodeId]
+      };
+      writeGuestData(window.localStorage, next);
+      return next;
+    });
+  }
+
   return (
-    <DashboardLayout displayName={loaderData.displayName}>
+    <DashboardLayout displayName={displayName} isAuthenticated={loaderData.authenticated}>
       {/* Welcome Header */}
       <section className="dashboard-header-container">
         <div>
-          <h2>Welcome back, {loaderData.displayName}</h2>
-          <p>You have 12 unwatched episodes in your queue.</p>
+          <h2>Welcome back, {displayName}</h2>
+          <p>{12 - watchedCount} unwatched episodes in your queue.</p>
         </div>
         <div className="bento-stats-container">
           <div className="bento-stat-card">
@@ -53,7 +64,7 @@ export default function Dashboard({
           </div>
           <div className="bento-stat-card">
             <p className="stat-label">Completed</p>
-            <p className="stat-num primary">84 Series</p>
+            <p className="stat-num primary">{84 + watchedCount} Series</p>
           </div>
         </div>
       </section>
@@ -65,7 +76,7 @@ export default function Dashboard({
             <span className="material-symbols-outlined" style={{ color: "var(--color-primary)" }}>skip_next</span>
             <span>Up Next</span>
           </h3>
-          <button className="section-action-btn">View All</button>
+          <button type="button" className="section-action-btn">View All</button>
         </div>
         
         <div className="horizontal-scroll-container">
@@ -84,9 +95,13 @@ export default function Dashboard({
             <div className="card-body">
               <p className="card-eyebrow">S03E04 • The Construct</p>
               <h4 className="card-title">Neon Nexus</h4>
-              <button className="card-btn" onClick={() => alert("Marked Neon Nexus S03E04 as watched!")}>
+              <button type="button"
+                className="card-btn"
+                disabled={!loaderData.authenticated && guestData.watchedEpisodeIds.includes("neon-nexus-s03e04")}
+                onClick={() => markGuestEpisodeWatched("neon-nexus-s03e04")}
+              >
                 <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>check</span>
-                <span>Mark Watched</span>
+                <span>{!loaderData.authenticated && guestData.watchedEpisodeIds.includes("neon-nexus-s03e04") ? "Watched" : "Mark Watched"}</span>
               </button>
             </div>
           </div>
@@ -106,9 +121,13 @@ export default function Dashboard({
             <div className="card-body">
               <p className="card-eyebrow">S01E08 • The Fall</p>
               <h4 className="card-title">Crown of Ash</h4>
-              <button className="card-btn" onClick={() => alert("Marked Crown of Ash S01E08 as watched!")}>
+              <button type="button"
+                className="card-btn"
+                disabled={!loaderData.authenticated && guestData.watchedEpisodeIds.includes("crown-of-ash-s01e08")}
+                onClick={() => markGuestEpisodeWatched("crown-of-ash-s01e08")}
+              >
                 <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>check</span>
-                <span>Mark Watched</span>
+                <span>{!loaderData.authenticated && guestData.watchedEpisodeIds.includes("crown-of-ash-s01e08") ? "Watched" : "Mark Watched"}</span>
               </button>
             </div>
           </div>
@@ -248,11 +267,4 @@ export default function Dashboard({
       </div>
     </DashboardLayout>
   );
-}
-
-function forwardSetCookie(response: Response): Headers {
-  const headers = new Headers();
-  const setCookie = response.headers.get("set-cookie");
-  if (setCookie) headers.set("set-cookie", setCookie);
-  return headers;
 }
