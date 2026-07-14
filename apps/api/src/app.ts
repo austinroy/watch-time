@@ -144,8 +144,7 @@ export function buildApp(config: ApiConfig, database: Database) {
   app.get("/v1/me/up-next", async (request, reply) => {
     const user = await requireCurrentUser(config, database, clerk, request, reply);
     if (!user) return;
-    const items = await database.tracking.library(user.id);
-    return { items: items.filter((item) => item.mediaType === "series" && item.status !== "completed") };
+    return { items: await database.tracking.upNext(user.id) };
   });
 
   app.get("/v1/me/history", async (request, reply) => {
@@ -239,23 +238,34 @@ export function buildApp(config: ApiConfig, database: Database) {
     const client = await database.pool.connect();
     try {
       await client.query("begin");
-      await client.query(`insert into import_jobs(id,user_id,filename,status,total_records) values($1,$2,$3,'review_required',$4)`, [importId, user.id, parsed.data.filename, parsed.data.records.length]);
+      await client.query(
+        `insert into import_jobs(id,user_id,filename,status,total_records) values($1,$2,$3,'matching',$4)`,
+        [importId, user.id, parsed.data.filename, parsed.data.records.length]
+      );
       for (const record of parsed.data.records) {
         const fingerprint = createHash("sha256").update(JSON.stringify(record)).digest("hex");
-        const match = await client.query(`select id, media_type from media where lower(title)=lower($1) limit 1`, [record.title]);
-        const resolved = match.rows[0];
+        const mediaType = record.episode_number != null
+          ? "episode"
+          : record.type?.toLowerCase().includes("movie") ? "movie" : "series";
         await client.query(
-          `insert into import_records(id,import_job_id,fingerprint,source_record_type,media_type,title,season_number,episode_number,watched_at,normalized_payload,status,resolved_entity_type,resolved_entity_id,resolution)
-           values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
-          [randomUUID(), importId, fingerprint, record.type ?? "watch", record.episode_number ? "episode" : "series", record.title,
-            record.season_number ?? null, record.episode_number ?? null, record.watched_at ?? null, record,
-            resolved ? "matched" : "unresolved", resolved?.media_type ?? null, resolved?.id ?? null, resolved ? "automatic" : null]
+          `insert into import_records(id,import_job_id,fingerprint,source_record_type,media_type,title,season_number,episode_number,watched_at,normalized_payload)
+           values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict(import_job_id,fingerprint) do nothing`,
+          [randomUUID(), importId, fingerprint, record.type ?? "watch", mediaType, record.title,
+            record.season_number ?? null, record.episode_number ?? null, record.watched_at ?? null, record]
         );
       }
-      await client.query(`update import_jobs set matched_records=(select count(*) from import_records where import_job_id=$1 and status='matched') where id=$1`, [importId]);
+      await client.query(
+        `insert into jobs(id,type,payload,max_attempts,timeout_seconds) values($1,'import.match',$2,3,900)`,
+        [randomUUID(), { importId }]
+      );
       await client.query("commit");
-    } catch (error) { await client.query("rollback"); throw error; } finally { client.release(); }
-    return reply.code(201).send({ id: importId, status: "review_required" });
+    } catch (error) {
+      await client.query("rollback");
+      throw error;
+    } finally {
+      client.release();
+    }
+    return reply.code(202).send({ id: importId, status: "matching" });
   });
 
   app.get("/v1/imports", async (request, reply) => {
@@ -268,12 +278,21 @@ export function buildApp(config: ApiConfig, database: Database) {
   app.get("/v1/imports/:importId/issues", async (request, reply) => {
     const user = await requireCurrentUser(config, database, clerk, request, reply); if (!user) return;
     const { importId } = request.params as { importId: string };
-    const result = await database.pool.query(`select r.* from import_records r join import_jobs j on j.id=r.import_job_id where j.id=$1 and j.user_id=$2 and r.status='unresolved' order by r.created_at`, [importId, user.id]);
+    const result = await database.pool.query(
+      `select r.*, coalesce(json_agg(json_build_object('entityType',c.entity_type,'entityId',c.entity_id,'title',coalesce(cm.title,ce.title),'score',c.score,'reasons',c.reasons) order by c.score desc) filter (where c.id is not null),'[]') as candidates
+       from import_records r join import_jobs j on j.id=r.import_job_id
+       left join import_candidates c on c.import_record_id=r.id
+       left join media cm on c.entity_type in ('movie','series') and cm.id=c.entity_id
+       left join episodes ce on c.entity_type='episode' and ce.id=c.entity_id
+       where j.id=$1 and j.user_id=$2 and r.status='unresolved'
+       group by r.id order by r.created_at`,
+      [importId, user.id]
+    );
     return { items: result.rows };
   });
   app.put("/v1/imports/:importId/records/:recordId/resolution", async (request, reply) => {
     const user = await requireCurrentUser(config, database, clerk, request, reply); if (!user) return;
-    const body = z.object({ entityType: z.string(), entityId: z.string().uuid() }).safeParse(request.body);
+    const body = z.object({ entityType: z.enum(["movie", "series", "episode"]), entityId: z.string().uuid() }).safeParse(request.body);
     if (!body.success) return invalid(reply, "A valid entity resolution is required.");
     const { importId, recordId } = request.params as { importId: string; recordId: string };
     const result = await database.pool.query(`update import_records r set status='matched',resolution='manual',resolved_entity_type=$1,resolved_entity_id=$2,updated_at=now() from import_jobs j where r.id=$3 and r.import_job_id=j.id and j.id=$4 and j.user_id=$5 returning r.id`, [body.data.entityType, body.data.entityId, recordId, importId, user.id]);
@@ -294,15 +313,19 @@ export function buildApp(config: ApiConfig, database: Database) {
   app.post("/v1/imports/:importId/commit", async (request, reply) => {
     const user = await requireCurrentUser(config, database, clerk, request, reply); if (!user) return;
     const { importId } = request.params as { importId: string };
-    const result = await database.pool.query(
-      `insert into watch_events(id,user_id,entity_type,entity_id,watched_at,source,import_job_id,import_fingerprint)
-       select gen_random_uuid(),$1,case when r.resolved_entity_type='movie' then 'movie' else 'episode' end,r.resolved_entity_id,coalesce(r.watched_at,now()),'import',$2,r.fingerprint
-       from import_records r join import_jobs j on j.id=r.import_job_id
-       where j.id=$2 and j.user_id=$1 and r.status='matched' and r.resolved_entity_id is not null
-       on conflict(user_id,import_fingerprint) where import_fingerprint is not null do nothing returning id`, [user.id, importId]
+    const job = await database.pool.query(
+      `with updated as (
+         update import_jobs set status='committing',updated_at=now()
+         where id=$1 and user_id=$2 and status in ('review_required','ready_to_commit')
+           and not exists(select 1 from import_records where import_job_id=$1 and status='unresolved')
+         returning id
+       )
+       insert into jobs(id,type,payload,max_attempts,timeout_seconds)
+       select $3,'import.commit',jsonb_build_object('importId',id,'userId',$2::text),3,900 from updated returning id`,
+      [importId, user.id, randomUUID()]
     );
-    await database.pool.query(`update import_jobs set status='completed',imported_records=$1,updated_at=now() where id=$2 and user_id=$3`, [result.rowCount ?? 0, importId, user.id]);
-    return { status: "completed", importedRecords: result.rowCount ?? 0 };
+    if (!job.rows[0]) return invalid(reply, "Resolve or skip every import record before committing.");
+    return reply.code(202).send({ status: "committing", importedRecords: 0 });
   });
   app.delete("/v1/imports/:importId", async (request, reply) => {
     const user = await requireCurrentUser(config, database, clerk, request, reply); if (!user) return;
@@ -314,7 +337,15 @@ export function buildApp(config: ApiConfig, database: Database) {
     const user = await requireCurrentUser(config, database, clerk, request, reply); if (!user) return;
     const { importId } = request.params as { importId: string };
     const result = records
-      ? await database.pool.query(`select r.* from import_records r join import_jobs j on j.id=r.import_job_id where j.id=$1 and j.user_id=$2 order by r.created_at`, [importId, user.id])
+      ? await database.pool.query(
+        `select r.*, coalesce(json_agg(json_build_object('entityType',c.entity_type,'entityId',c.entity_id,'title',coalesce(cm.title,ce.title),'score',c.score,'reasons',c.reasons) order by c.score desc) filter (where c.id is not null),'[]') as candidates
+         from import_records r join import_jobs j on j.id=r.import_job_id
+         left join import_candidates c on c.import_record_id=r.id
+         left join media cm on c.entity_type in ('movie','series') and cm.id=c.entity_id
+         left join episodes ce on c.entity_type='episode' and ce.id=c.entity_id
+         where j.id=$1 and j.user_id=$2 group by r.id order by r.created_at`,
+        [importId, user.id]
+      )
       : await database.pool.query(`select * from import_jobs where id=$1 and user_id=$2`, [importId, user.id]);
     return records ? { items: result.rows } : result.rows[0] ?? reply.code(404).send({ error: { code: "NOT_FOUND", message: "Import not found." } });
   }

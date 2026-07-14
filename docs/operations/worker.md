@@ -4,8 +4,10 @@ The worker claims jobs from PostgreSQL with `FOR UPDATE SKIP LOCKED`, so multipl
 workers can safely share one queue without Redis. Concurrency is bounded by
 `WORKER_CONCURRENCY`.
 
-Supported job types are import phases, `metadata.refresh`, `user.export`, and
-`maintenance.cleanup`. Jobs store attempts, maximum attempts, timeout, phase,
+Supported job types include `import.match`, `import.commit`,
+`metadata.refresh`, `user.export`, and `maintenance.cleanup`. Import matching
+persists scored candidates; commits create watch events transactionally with
+duplicate-safe fingerprints. Jobs store attempts, maximum attempts, timeout, phase,
 processed/total items, lease owner, and the last error. Failures retry with
 exponential delay; exhausted jobs remain `failed` for inspection. Startup
 recovers expired leases.

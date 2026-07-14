@@ -13,7 +13,9 @@ export function toCanonicalTvTimeRecord(record: TvTimeSourceRecord): CanonicalIm
     source: "tvtime",
     sourceRecordType: String(record.type ?? "unknown"),
     sourceEntityId: record.id == null ? undefined : String(record.id),
-    mediaType: record.episode_number == null ? "series" : "episode",
+    mediaType: record.episode_number != null
+      ? "episode"
+      : String(record.type ?? "").toLowerCase().includes("movie") ? "movie" : "series",
     title,
     seasonNumber: numberOrUndefined(record.season_number),
     episodeNumber: numberOrUndefined(record.episode_number),

@@ -1,4 +1,4 @@
-import type { HealthResponse, ImportJob, MediaSummary, WatchEvent } from "@watch-time/contracts";
+import type { HealthResponse, ImportJob, MediaSummary, UpNextEpisode, WatchEvent } from "@watch-time/contracts";
 
 export type ApiClientOptions = {
   baseUrl: string;
@@ -64,7 +64,7 @@ export function createApiClient(options: ApiClientOptions) {
     me: {
       profile: () => request<AuthUser>("/v1/me"),
       library: () => request<{ items: MediaSummary[] }>("/v1/me/library"),
-      upNext: () => request<{ items: MediaSummary[] }>("/v1/me/up-next"),
+      upNext: () => request<{ items: UpNextEpisode[] }>("/v1/me/up-next"),
       history: () => request<{ items: WatchEvent[] }>("/v1/me/history"),
       stats: () => request<{ mediaCount: number; watchCount: number; minutesWatched: number }>("/v1/me/stats"),
       createExport: () => request<{ id: string; status: string }>("/v1/me/exports", { method: "POST" }),

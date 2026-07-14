@@ -153,6 +153,38 @@ export function createDatabase(config: DatabaseConfig) {
       }
     },
     tracking: {
+      async upNext(userId: string) {
+        const result = await pool.query(
+          `with series_activity as (
+             select s.series_id, max(we.watched_at) as last_watched_at
+             from watch_events we
+             join episodes watched_episode on watched_episode.id=we.entity_id and we.entity_type='episode'
+             join seasons s on s.id=watched_episode.season_id
+             where we.user_id=$1
+             group by s.series_id
+           ), next_episodes as (
+             select distinct on (season.series_id)
+                    media.id as "seriesId", media.title as "seriesTitle", media.poster_path as "posterPath",
+                    episode.id as "episodeId", episode.title as "episodeTitle",
+                    season.id as "seasonId", season.season_number as "seasonNumber",
+                    episode.episode_number as "episodeNumber", episode.air_date as "airDate",
+                    episode.overview, activity.last_watched_at as "lastWatchedAt"
+             from series_activity activity
+             join media on media.id=activity.series_id
+             join seasons season on season.series_id=activity.series_id
+             join episodes episode on episode.season_id=season.id
+             where (episode.air_date is null or episode.air_date<=current_date)
+               and not exists (
+                 select 1 from watch_events watched
+                 where watched.user_id=$1 and watched.entity_type='episode' and watched.entity_id=episode.id
+               )
+             order by season.series_id, season.season_number, episode.episode_number
+           )
+           select * from next_episodes order by "lastWatchedAt" desc nulls last, "seriesTitle"`,
+          [userId]
+        );
+        return result.rows;
+      },
       async library(userId: string) {
         const result = await pool.query(
           `select m.id, m.media_type as "mediaType", m.title, m.overview,

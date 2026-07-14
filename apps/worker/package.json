@@ -13,7 +13,7 @@
   "dependencies": {
     "@watch-time/config": "workspace:*",
     "@watch-time/database": "workspace:*",
-    "@watch-time/importer-core": "workspace:*",
+    "@watch-time/domain": "workspace:*",
     "@watch-time/observability": "workspace:*"
   },
   "devDependencies": {

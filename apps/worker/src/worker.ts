@@ -2,6 +2,7 @@ import { loadWorkerConfig } from "@watch-time/config";
 import { createDatabase, type Database } from "@watch-time/database";
 import { createLogger } from "@watch-time/observability";
 import { randomUUID } from "node:crypto";
+import { handleImportJob } from "./imports.js";
 
 const config = loadWorkerConfig();
 const database = createDatabase({ databaseUrl: config.DATABASE_URL });
@@ -49,11 +50,7 @@ async function runJob(database: Database, job: ClaimedJob) {
 async function handleJob(database: Database, job: Pick<ClaimedJob,"id"|"type"|"payload">) {
   const payload = job.payload as Record<string, unknown>;
   if (job.type.startsWith("import.")) {
-    const importId = String(payload.importId ?? "");
-    if (!importId) throw new Error("Import jobs require importId.");
-    const phase = job.type.slice("import.".length);
-    await database.jobs.progress(job.id, phase, 0, Number(payload.totalItems ?? 0));
-    await database.pool.query(`update import_jobs set status=$2,updated_at=now() where id=$1`, [importId, phase === "commit" ? "committing" : phase]);
+    await handleImportJob(database, job);
     return;
   }
   switch (job.type) {
