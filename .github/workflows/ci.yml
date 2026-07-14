@@ -35,7 +35,7 @@ jobs:
       CLERK_SECRET_KEY: sk_test_ci-placeholder
       CLERK_WEBHOOK_SIGNING_SECRET: whsec_ci-placeholder
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -60,7 +60,7 @@ jobs:
       matrix:
         dockerfile: [api.Dockerfile, web.Dockerfile, worker.Dockerfile]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
         with:
