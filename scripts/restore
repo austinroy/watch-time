@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+source_dir=${1:-}
+if [ -z "$source_dir" ] || [ ! -d "$source_dir" ]; then
+  printf 'Usage: ALLOW_RESTORE=1 ./scripts/restore <backup-directory>\n' >&2
+  exit 1
+fi
+if [ "${ALLOW_RESTORE:-}" != "1" ]; then
+  printf 'Restore replaces current database and app storage. Re-run with ALLOW_RESTORE=1.\n' >&2
+  exit 1
+fi
+
+(cd "$source_dir" && shasum -a 256 -c SHA256SUMS)
+docker compose up -d postgres
+docker compose exec -T postgres dropdb -U watch_time --if-exists watch_time
+docker compose exec -T postgres createdb -U watch_time watch_time
+docker compose exec -T postgres pg_restore -U watch_time -d watch_time --clean --if-exists < "$source_dir/postgres.dump"
+docker run --rm -v watch-time_app_data:/target -v "$(cd "$source_dir" && pwd):/backup:ro" alpine:3.22 \
+  sh -c 'rm -rf /target/* /target/.[!.]* /target/..?* 2>/dev/null || true; tar -C /target -xzf /backup/app-data.tar.gz'
+printf 'Restore complete. Rebuild and restart the application services.\n'

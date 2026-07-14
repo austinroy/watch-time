@@ -11,6 +11,9 @@ importers:
       '@types/node':
         specifier: ^22.13.0
         version: 22.20.0
+      tsx:
+        specifier: ^4.23.0
+        version: 4.23.0
       turbo:
         specifier: ^2.5.4
         version: 2.10.3
@@ -47,6 +50,9 @@ importers:
       '@watch-time/metadata':
         specifier: workspace:*
         version: link:../../packages/metadata
+      '@watch-time/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
       fastify:
         specifier: ^5.4.0
         version: 5.10.0
@@ -118,9 +124,15 @@ importers:
       '@watch-time/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@watch-time/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@watch-time/importer-core':
         specifier: workspace:*
         version: link:../../packages/importer-core
+      '@watch-time/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
     devDependencies:
       tsx:
         specifier: ^4.20.3

@@ -8,6 +8,8 @@ COPY apps/worker/package.json apps/worker/package.json
 COPY packages/config/package.json packages/config/package.json
 COPY packages/importer-core/package.json packages/importer-core/package.json
 COPY packages/domain/package.json packages/domain/package.json
+COPY packages/database/package.json packages/database/package.json
+COPY packages/observability/package.json packages/observability/package.json
 RUN pnpm install --frozen-lockfile=false
 
 FROM deps AS build

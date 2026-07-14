@@ -48,6 +48,8 @@ const workerSchema = runtimeSchema.extend({
   STORAGE_DRIVER: storageDriverSchema.default("local"),
   STORAGE_LOCAL_PATH: z.string().min(1).default("/tmp/watch-time/uploads"),
   WORKER_CONCURRENCY: positiveIntegerSchema.default(4),
+  WORKER_POLL_INTERVAL_MS: positiveIntegerSchema.default(1000),
+  WORKER_SHUTDOWN_TIMEOUT_MS: positiveIntegerSchema.default(30000),
   LOG_LEVEL: logLevelSchema.default("info")
 });
 

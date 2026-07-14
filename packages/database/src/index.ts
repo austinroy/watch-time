@@ -227,6 +227,48 @@ export function createDatabase(config: DatabaseConfig) {
         );
         return true;
       }
+    },
+    jobs: {
+      async enqueue(input: { type: string; payload: unknown; maxAttempts?: number; timeoutSeconds?: number; runAt?: Date }) {
+        const id = crypto.randomUUID();
+        await pool.query(
+          `insert into jobs(id,type,payload,max_attempts,timeout_seconds,run_at) values($1,$2,$3,$4,$5,$6)`,
+          [id,input.type,input.payload,input.maxAttempts??3,input.timeoutSeconds??300,input.runAt??new Date()]
+        );
+        return id;
+      },
+      async claim(workerId: string) {
+        const result = await pool.query(
+          `update jobs set status='running',attempts=attempts+1,locked_at=now(),locked_by=$1,updated_at=now()
+           where id=(select id from jobs where status='queued' and run_at<=now() order by run_at,created_at for update skip locked limit 1)
+           returning id,type,payload,status,attempts,max_attempts as "maxAttempts",timeout_seconds as "timeoutSeconds",phase,processed_items as "processedItems",total_items as "totalItems"`,
+          [workerId]
+        );
+        return result.rows[0] ?? null;
+      },
+      async progress(id: string, phase: string, processedItems: number, totalItems: number) {
+        await pool.query(`update jobs set phase=$2,processed_items=$3,total_items=$4,updated_at=now() where id=$1 and status='running'`, [id,phase,processedItems,totalItems]);
+      },
+      async complete(id: string) {
+        await pool.query(`update jobs set status='completed',locked_at=null,locked_by=null,updated_at=now() where id=$1`, [id]);
+      },
+      async fail(id: string, error: string) {
+        const result = await pool.query(`select attempts,max_attempts from jobs where id=$1`, [id]);
+        const job = result.rows[0];
+        if (!job) return;
+        const retry = job.attempts < job.max_attempts;
+        await pool.query(
+          `update jobs set status=$2,last_error=$3,locked_at=null,locked_by=null,run_at=case when $2='queued' then now()+(interval '5 seconds'*power(2,attempts-1)) else run_at end,updated_at=now() where id=$1`,
+          [id,retry?"queued":"failed",error.slice(0,2000)]
+        );
+      },
+      async recoverStale() {
+        const result = await pool.query(
+          `update jobs set status=case when attempts<max_attempts then 'queued' else 'failed' end,locked_at=null,locked_by=null,last_error='Worker lease expired',updated_at=now()
+           where status='running' and locked_at + (timeout_seconds * interval '1 second') < now()`
+        );
+        return result.rowCount ?? 0;
+      }
     }
   };
 }
@@ -250,5 +292,6 @@ export const databaseTables = [
   "import_jobs",
   "import_records",
   "import_candidates",
-  "export_jobs"
+  "export_jobs",
+  "jobs"
 ] as const;
