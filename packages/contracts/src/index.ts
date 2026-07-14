@@ -71,6 +71,21 @@ export type WatchEvent = z.infer<typeof watchEventSchema>;
 export type TrackingSummary = z.infer<typeof trackingSummarySchema>;
 export type ImportJob = z.infer<typeof importJobSchema>;
 
+export const upNextEpisodeSchema = z.object({
+  seriesId: z.string().uuid(),
+  seriesTitle: z.string(),
+  posterPath: z.string().nullable(),
+  episodeId: z.string().uuid(),
+  episodeTitle: z.string(),
+  seasonId: z.string().uuid(),
+  seasonNumber: z.number().int(),
+  episodeNumber: z.number().int(),
+  airDate: z.string().nullable(),
+  overview: z.string().nullable(),
+  lastWatchedAt: z.string().nullable()
+});
+export type UpNextEpisode = z.infer<typeof upNextEpisodeSchema>;
+
 export const openApiInfo = {
   openapi: "3.1.0",
   info: {

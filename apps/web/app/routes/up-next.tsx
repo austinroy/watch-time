@@ -1,6 +1,5 @@
 import { useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { DashboardLayout } from "../components/DashboardLayout.js";
-import { MediaGrid } from "../components/MediaGrid.js";
 import { authenticatedApi } from "../lib/server-api.js";
 export async function loader(args:LoaderFunctionArgs){const api=await authenticatedApi(args);return{authenticated:Boolean(api),items:api?(await api.me.upNext()).items:[]}}
-export default function UpNext(){const d=useLoaderData<typeof loader>();return <DashboardLayout displayName="Up Next" isAuthenticated={d.authenticated}><section className="page-header"><h2>Up Next</h2><p>Series in progress with episodes left to watch.</p></section><MediaGrid items={d.items}/></DashboardLayout>}
+export default function UpNext(){const d=useLoaderData<typeof loader>();return <DashboardLayout displayName="Up Next" isAuthenticated={d.authenticated}><section className="page-header"><h2>Up Next</h2><p>The first aired, unwatched episode from each series in progress.</p></section><div className="activity-list">{d.items.map(item=><div className="activity-row" key={item.episodeId}><div><strong>{item.seriesTitle}</strong><p>S{item.seasonNumber}E{item.episodeNumber} {item.episodeTitle}</p></div><span className="status-value">Ready</span></div>)}{d.items.length===0?<p className="empty-state">No episodes are waiting for you.</p>:null}</div></DashboardLayout>}

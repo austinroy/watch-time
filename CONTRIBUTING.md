@@ -12,6 +12,8 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm exec playwright install chromium # first run only
+pnpm e2e
 pnpm openapi:validate
 npx react-doctor@latest . --yes
 docker compose config --quiet
