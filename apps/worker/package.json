@@ -17,6 +17,6 @@
     "@watch-time/observability": "workspace:*"
   },
   "devDependencies": {
-    "tsx": "^4.20.3"
+    "tsx": "^4.23.12"
   }
 }
